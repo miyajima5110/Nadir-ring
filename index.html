@@ -22,7 +22,7 @@
   /* ---------- HUD ---------- */
   .hud { position: absolute; pointer-events: none; z-index: 3; }
   #enemyHud { top: 10px; left: 50%; transform: translateX(-50%); width: min(560px, 62vw); text-align: center; }
-  #enemyHud .name { font-size: 13px; font-weight: 700; letter-spacing: .18em; text-shadow: 0 1px 4px #000; margin-bottom: 4px; }
+  #enemyHud .name { font-size: 13px; font-weight: 700; letter-spacing: .18em; text-shadow: 0 1px 4px #000; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .barOuter { height: 14px; border: 2px solid rgba(255,255,255,.75); border-radius: 3px; background: rgba(0,0,0,.55); overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   .barFill { height: 100%; width: 100%; transform-origin: left center; }
   #enemyHpFill { background: linear-gradient(180deg, #ff7a5c, #c92a1d); }
@@ -56,12 +56,21 @@
     color: #eef1f8; font-size: 13px; font-weight: 700; cursor: pointer;
   }
   #sysBtns button:active { background: rgba(60,72,105,.85); }
+  /* デバッグモードOFF：自分のHP・スタミナ以外（敵HP・体幹、モード表示、
+     中央メッセージ、スライムのテレグラフ、落下警告、ステージ選択・集計、
+     キーボード説明、開始画面のデバッグ選択）は表示しない。
+     操作ボタンと一時停止・最初から・BGM・デバッグ切替は操作用なので残す */
+  body.debug-off #enemyHud, body.debug-off #modeBanner, body.debug-off #centerMsg,
+  body.debug-off #slimeTelegraph, body.debug-off #edgeWarn,
+  body.debug-off #enemySelect, body.debug-off #statsBtn, body.debug-off #hint,
+  body.debug-off #stageSelect, body.debug-off #statsBtnPanel { display: none !important; }
 
   #centerMsg {
     top: 24%; left: 50%; transform: translate(-50%,-50%); text-align: center;
+    width: min(92vw, 900px);
     font-size: clamp(26px, 6vw, 46px); font-weight: 900; letter-spacing: .06em;
     color: #ffe9a8; text-shadow: 0 2px 0 #7a4b00, 0 4px 18px rgba(0,0,0,.8);
-    opacity: 0; transition: opacity .15s; white-space: nowrap;
+    opacity: 0; transition: opacity .15s;
   }
   #centerMsg.show { opacity: 1; }
   #edgeWarn {
@@ -123,17 +132,18 @@
   }
   #slimeTelegraph .atkTime { font-size: 11.5px; font-weight: 800; color: #d8ffe8; margin-top: 4px; }
 
-  #stageSelect, #weaponSelect, #bossSelect { margin: 0 0 14px; font-size: 13px; font-weight: 800; color: #cdd8f2; }
-  #stageSelect .stageBtns, #weaponSelect .weaponBtns, #bossSelect .bossBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  #stageSelect button, #weaponSelect button, #bossSelect button {
+  #stageSelect, #weaponSelect, #diffSelect, #bossSelect, #debugSelect { margin: 0 0 14px; font-size: 13px; font-weight: 800; color: #cdd8f2; }
+  #stageSelect .stageBtns, #weaponSelect .weaponBtns, #diffSelect .diffBtns, #bossSelect .bossBtns, #debugSelect .debugBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #stageSelect button, #weaponSelect button, #diffSelect button, #bossSelect button, #debugSelect button {
     min-height: 44px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
     border: 1.5px solid #46557a; background: #1c2742; color: #d7def2;
     font-size: 13.5px; font-weight: 800; font-family: inherit;
   }
-  #stageSelect button.selected, #weaponSelect button.selected, #bossSelect button.selected { border-color: #ffd97a; background: #4a3a10; color: #ffe9a8; }
-  #weaponSelect button, #bossSelect button { flex: 1 1 180px; text-align: left; font-size: 15px; }
-  #weaponSelect button small, #bossSelect button small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; line-height: 1.55; color: #aebbd8; }
-  #weaponSelect button.selected small, #bossSelect button.selected small { color: #e8d9a8; }
+  #stageSelect button.selected, #weaponSelect button.selected, #diffSelect button.selected, #bossSelect button.selected, #debugSelect button.selected { border-color: #ffd97a; background: #4a3a10; color: #ffe9a8; }
+  #weaponSelect button, #bossSelect button, #debugSelect button { flex: 1 1 180px; text-align: left; font-size: 15px; }
+  #diffSelect button { flex: 1 1 140px; text-align: left; font-size: 15px; }
+  #weaponSelect button small, #diffSelect button small, #bossSelect button small, #debugSelect button small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; line-height: 1.55; color: #aebbd8; }
+  #weaponSelect button.selected small, #diffSelect button.selected small, #bossSelect button.selected small, #debugSelect button.selected small { color: #e8d9a8; }
 
   /* ---------- overlay ---------- */
   #overlay {
@@ -367,6 +377,7 @@
       <button id="pauseBtn" type="button">一時停止</button>
       <button id="resetBtn" type="button">最初から</button>
       <button id="statsBtn" type="button" aria-label="デバッグ集計を開く">集計</button>
+      <button id="debugBtn" type="button" aria-pressed="true" aria-label="デバッグモードのON/OFF">デバッグ ON</button>
       <button id="bgmBtn" type="button" aria-pressed="true" aria-label="BGMのON/OFF">BGM ON</button>
     </div>
 
@@ -423,9 +434,21 @@
             <button type="button" data-enemy="gravitar">8体目：グラヴィター</button>
           </div>
         </div>
+        <div id="diffSelect">難易度
+          <div class="diffBtns">
+            <button type="button" data-diff="easy" class="selected">イージー<small>現状のまま。敵のHP・攻撃力・体幹は基礎値どおりです。</small></button>
+            <button type="button" data-diff="normal">ノーマル<small>イージーから1段階上。敵HP+50、攻撃力1.2倍、体幹1.2倍。</small></button>
+            <button type="button" data-diff="hard">ハード<small>イージーから2段階上。敵HP+100、攻撃力1.44倍（1.2倍×1.2倍）、体幹1.44倍。</small></button>
+          </div>
+        </div>
         <div id="bossSelect">ボス個体モード
           <div class="bossBtns">
-            <button type="button" id="bossModeBtn" aria-pressed="false"><span id="bossModeLabel">ボス個体モード：OFF</span><small>ONにすると、敵の攻撃ダメージが2倍になり（ガードで受けるダメージも2倍）、敵のHPが固定で+50されます。こちらのダメージ・体幹・スタミナ削り・ノックバックはそのままです。</small></button>
+            <button type="button" id="bossModeBtn" aria-pressed="false"><span id="bossModeLabel">ボス個体モード：OFF</span><small>ONにすると、難易度で決まった敵HPが1.5倍、敵の攻撃ダメージが1.5倍になります（ガードで受けるダメージも1.5倍）。体幹と、こちらのダメージ・スタミナ削り・ノックバックはそのままです。</small></button>
+          </div>
+        </div>
+        <div id="debugSelect">デバッグ表示
+          <div class="debugBtns">
+            <button type="button" id="debugModeBtnPanel" aria-pressed="true"><span id="debugModeLabel">デバッグ表示：ON</span><small>OFFにすると、自分のHPとスタミナだけが表示されます（敵のHP・体幹ゲージ、戦闘開始などの中央表示、ステージ選択・集計は出ません）。右上の「デバッグ」ボタンと共通の設定で、どちらで決めても維持され、戦闘中も切り替えられます。</small></button>
           </div>
         </div>
         <ul>
@@ -436,15 +459,15 @@
           <li>予備動作は技ごとに重心の動きが違います。<b class="k">上に伸び上がったら</b>振り下ろし系、<b class="k">横にひねって重心が寄ったら</b>横薙ぎ系、<b class="k">低く沈んで静止したら</b>突き・突進系、<b class="k">平たく広がったら</b>地面を伝う波系です。発生後は武器の軌跡と地面の衝撃・土煙が出るので、振り抜きと後隙の長さも目で追えます。後隙では敵がうなだれるので、反撃のタイミングの目安にしてください。</li>
           <li>小技は顔と足でも見分けられます。片目を細めて前足のつま先が跳ねたら小さな突き（通常ガード）、目線が足元に落ちて軸足が回ったら足払い（後退）、顔が横を向いて後ろ足のかかとが浮いたら肘打ち（回避）が向いています。</li>
           <li>腰だめに構えた横薙ぎから逆横薙ぎ、最後に大きく溜めた縦斬りへつながる連続技は、近くにいる限り避けても最後まで出ます。終わった後の隙を狙ってください。</li>
-          <li>敵は<b class="k">こちらへ近づく途中</b>や、<b class="k">攻撃を終えた後</b>に、一定確率で<b class="k">様子見</b>に入ることがあります。様子見中は立ち止まらず、蛇行しながら間合いを詰めたり、間合いを保って回り込んだりと<b class="k">動き続けますが、攻撃はしてきません</b>。その間にこちらが<b class="k">ダッシュ攻撃・通常攻撃・回復魔法</b>を使うと、反応して出だしの早い踏み込み攻撃で迎撃してきます（迎撃の最中はこちらの攻撃も弾かれて通りません）。様子見の間は防御・回避・移動では咎めてこないので、守るか位置を直して、敵が攻撃を仕掛けてくるのを待つのが安全です。逆に、敵の攻撃の後隙など<b class="k">適切なタイミングのダッシュ攻撃は従来どおり当たります</b>。咎められるのは様子見中に手を出した時だけです。</li>
+          <li>敵は<b class="k">近づく途中や攻撃の後隙が終わった時に、確率で様子見</b>に入ることがあります（毎回ではなく、連撃の途中や咎め攻撃の後、星読の魔導師のバースト後の隙などは除きます）。様子見中は立ち止まらず、蛇行しながら間合いを詰めたり、間合いを保って回り込んだりと<b class="k">動き続けますが、攻撃はしてきません</b>。その間にこちらが<b class="k">ダッシュ攻撃・通常攻撃・回復魔法</b>を使うと、反応して出だしの早い踏み込み攻撃で迎撃してきます（迎撃の最中はこちらの攻撃も弾かれて通りません）。様子見の間は防御・回避・移動では咎めてこないので、守るか位置を直して、敵が攻撃を仕掛けてくるのを待つのが安全です。敵の攻撃の<b class="k">後隙中に出したダッシュ攻撃は当たります</b>が、<b class="k">主人公が敵の間合いの外にいて、かつその攻撃で主人公がダメージを受けていない場合に限り、50%の確率で後隙がゼロになってすぐ次の行動に移る</b>ことがあります（<b class="k">大技と突進攻撃系（突進・赤熱突進・跳躍・踏み込み攻撃など、敵が突っ込んでくる技）は対象外</b>で、空振りさせれば後隙はそのまま残ります。ガードやジャストガードで少しでもHPが減った場合も対象外です）。後退して後隙明けを待つだけでは安全ではないので、後隙のうちに仕掛けるか、様子見に備えてください。</li>
           <li>オークは<b class="k">前足を大きく上げて踏みつける技</b>と、大技<b class="k">「隕石叩きつけ」</b>も使います。拳に橙・黄金の光が集まると、天井の光点から<b class="k">小隕石が影の位置へ順に3発</b>落ちてきます（ガードできます。影から離れても避けられます）。最後に跳んで<b class="k">巨大隕石を叩きつけて衝撃波</b>を出します。巨大隕石を<b class="k">ジャストガードすると隕石が砕けて膝をつく大きな隙</b>になります。</li>
           <li>自分の<b class="k">攻撃</b>は、短く押して離すと通常攻撃です（剣は離してから約0.2秒後、短剣は約0.12秒後に当たります）。振りの間に被弾すると攻撃はキャンセルされ、スタミナだけが減ります。<b class="k">攻撃ボタンを0.2秒以上押し続けると強攻撃</b>になります。剣の強攻撃は前に1m踏み込んでから切り上げる一撃で、ダメージ27・スタミナ27・後隙0.60秒。短剣の強攻撃は、押し始めに前進しながら攻撃し、<b class="k">押している間ずっと連撃</b>が続きます（1発11ダメージ、間隔は通常より短め、スタミナは2発目以降半分）。ボタンを離すと最後の1発を打って、後隙0.50秒が発生します。連撃中は防御・回避へ移れないので、離すタイミングが大事です。<b class="k">大槌の強攻撃は長押しで溜めて、離すと放ちます</b>（ダメージ40＋小吹き飛ばし、振り1.20秒・後隙0.80秒と前隙の方が長く、前隙の間に1m踏み込みます。スタミナ38、射程は通常と同じ3.52m）。溜めてもダメージは上がらず、溜めは最大2秒で自動的に放ちます。<b class="k">溜めている間はアーマーで、小技を受けてもキャンセルされません</b>（ダメージは受けます。のけぞり・ノックバックもありません）。中技以上の攻撃を受けるとキャンセルされます（ガード不能でも小技区分なら止まりません）。溜め中は移動・防御・回避ができないので、放つタイミングの読み合いです。</li>
           <li><b class="k">前進を押している間は右ボタンが「攻撃」に変わります。</b>その状態で右を押すと、前へ踏み込む<b class="k">ダッシュ攻撃</b>が出ます。剣は射程が通常攻撃と同じ3.2mで威力15、スタミナ消費は多め、後隙は<b class="k">0.95秒</b>と大きめです。短剣のダッシュ攻撃は威力9・後隙0.57秒・スタミナ16.8で、判定距離は短剣の射程どおり2.3mです。大槌のダッシュ攻撃は威力22・振り0.85秒・後隙1.40秒・スタミナ36・判定距離は通常と同じ3.52mです。<b class="k">どの武器も前隙の間に1.3m前に踏み込みます</b>（大槌は従来の踏み込み量のまま）。どれも<b class="k">当たっても空振りしても後隙は変わりません</b>。無敵はありません。</li>
           <li>敵には<b class="k">体幹</b>があります（デバッグ用に、敵の体力バーの下に体幹ゲージと数値を表示しています）。攻撃を当て続けると溜まり、5秒間増えないと毎秒5ずつ減っていきます。溜まる量は武器と攻撃で変わります（通常攻撃は剣10・短剣6・大槌22。強攻撃は+40%、ダッシュ攻撃と下がり攻撃は半分。短剣の連撃は初撃6、2発目以降3）。ジャスト回避後1.3秒以内の攻撃は体幹の溜まりが+20%になります。限界に近づくと敵の体が小刻みに揺れ、溜まり切るとダウンしてしばらく無防備になります（ダウン中は与ダメージ1.5倍）。双剣士と鏡守は体幹が低めで、ダウンさせやすくなっています。</li>
-          <li><b class="k">防御</b>を解いた後の硬直はごくわずかです。<b class="k">小技をガードで受けた場合はダメージが入らず</b>（スタミナは少し減ります）、すぐ攻撃できて敵の連撃を止められます。ただし通常攻撃や重い技をガードで受けると今までどおりダメージが入り、大きくのけぞるので、その間に攻撃する余裕はありません。攻撃を振った後のクールタイムは剣で約0.5秒、短剣で約0.3秒です（短剣はガードで受けるダメージが2倍なので、受け続けるのは不利です）。敵の小技・通常攻撃が連続した後は、一定以上の後隙が必ず生まれます（単発の後は従来どおりです）。</li>
-          <li><b class="k">被弾時のノックバックと硬直は技区分で決まります</b>。被弾中はガード硬直と同様に何もできません。中技を食らうと通常ガード時の約2倍のノックバックと硬直、大技を食らうと通常ガード時と同じくらいのノックバックと硬直になります。小技はノックバックが最低限（崖際なら落ちる程度）で硬直0.1秒だけですが、攻撃はキャンセルされます。なお<b class="k">大技と連撃の最後の技を食らった時は、ノックバックが少し弱まる代わりに硬直が0.5秒長くなります</b>（全モンスター対象。ガードで受けた場合は対象外です）。</li>
+          <li><b class="k">防御</b>を解いた後の硬直はごくわずかですが、<b class="k">防御ボタンを離してから0.1秒間は再び防御を構えられません</b>（連打でジャストガードを狙い続けることはできません。クールタイム中に押した分は無効で、離して押し直す必要があります。押し続けている間は対象外で、攻撃・回避など別の行動はクールタイム中もできます）。<b class="k">小技をガードで受けた場合はダメージが入らず</b>（スタミナは少し減ります）、すぐ攻撃できて敵の連撃を止められます。ただし通常攻撃や重い技をガードで受けると今までどおりダメージが入り、大きくのけぞるので、その間に攻撃する余裕はありません。攻撃を振った後のクールタイムは剣で約0.5秒、短剣で約0.3秒です（短剣はガードで受けるダメージが2倍なので、受け続けるのは不利です）。敵の小技・通常攻撃が連続した後は、一定以上の後隙が必ず生まれます（単発の後は従来どおりです）。</li>
+          <li><b class="k">被弾時のノックバックと硬直は技区分で決まります</b>。被弾中はガード硬直と同様に何もできません。中技を食らうと通常ガード時の約2倍のノックバックと硬直、大技を食らうと通常ガード時と同じくらいのノックバックと硬直になります。小技はノックバックが最低限（崖際なら落ちる程度）で硬直0.1秒だけですが、攻撃はキャンセルされます。なお<b class="k">大技と連撃の最後の技を食らった時は、ノックバックが少し弱まる代わりに硬直が0.5秒長くなります</b>（全モンスター対象。ガードで受けた場合は対象外です）。<b class="k">ノックバックやガード硬直、ガードブレイクで動けない間は、下がる・回復を含めた全てのボタンが薄暗くなります</b>。動けるようになると元に戻るので、明るくなった瞬間が反撃の合図です。</li>
           <li>被弾・強攻撃の防御でのけぞって離れたら、移動ボタンで位置を直して近づき直してください。背後の端は右上のミニマップで確認できます。</li>
-          <li>攻撃・回避・防御には<b class="k">スタミナ</b>を使います。<b class="k">防御を長押ししている間はスタミナが一切回復せず</b>、少しずつ減り続けます。大技を通常ガードで受けると、ダメージもスタミナ消費も大きく、スタミナが尽きると<b class="k">ガードブレイクして1.5秒間その場から動けなくなり、さらに1.5秒間はスタミナが一切回復しません</b>（スタミナバーが赤くなります）。</li>
+          <li>攻撃・回避・防御には<b class="k">スタミナ</b>を使います。<b class="k">防御は構え始めにスタミナを5消費し、長押ししている間はスタミナが一切回復せず</b>、少しずつ減り続けます（構え直すたびに5かかりますが、押し続けている間は追加でかかりません）。大技を通常ガードで受けると、ダメージもスタミナ消費も大きく、スタミナが尽きると<b class="k">ガードブレイクして1.5秒間その場から動けなくなり、さらに1.5秒間はスタミナが一切回復しません</b>（スタミナバーが赤くなります）。</li>
           <li>何も入力せず<b class="k">ぼーっと立っている</b>と、少ししてからスタミナ回復が<b class="k">1.5倍</b>になります（スタミナバーが明るく光ります）。移動・防御・攻撃などをすると通常の回復速度に戻ります。</li>
           <li>真ん中の下の<b class="k">下がる</b>ボタンは、近距離・遠距離どちらでも共通で後退できます。<b class="k">下がるを押している間は自分の移動では落下せず</b>、縁で踏みとどまります。ただし敵の攻撃で吹き飛ばされた場合は落ちることがあります。近距離で<b class="k">下がるを押しながら攻撃を押すと「下がり攻撃」</b>になります（押した瞬間に出て、後ろへ1mステップしながら自動で下がる小技相当の攻撃です。ステップの速さは武器の移動速度で変わります。長押し強攻撃にはなりません）。剣はダメージ9・振り0.30秒・後隙0.28秒・スタミナ9、短剣はダメージ6・振り0.20秒・後隙0.18秒・スタミナ6、大槌はダメージ16・振り0.55秒・後隙0.80秒・スタミナ16です。大槌の下がり攻撃にはノックバック・硬直は付きません。下がり攻撃のステップでは縁から落ちず、崖端で下がる時（下がり攻撃でも後退移動でも）は行きやすい左右どちらかへ少し横方向の力も働いて、縁に沿って滑るように下がれます。<b class="k">下がるボタンを押しながら指をドラッグして右ボタンへかざすと下がりながら右へ、左ボタンへかざすと下がりながら左へ移動</b>できます（戦闘ボタン・移動ボタンどちらでも有効で、戦闘中から下がって移動ボタンに切り替わっても指を離すまで斜め後退が続きます。横方向の移動は強めで、端に追い込まれても崖じゃない方へ早く戻れます。ドラッグ先の攻撃・防御・移動自体は発動しません。指を離すと終了します）。</li>
           <li>右側の上にある緑と白の光のマークの<b class="k">回復魔法</b>は、<b class="k">クールタイム20秒で、何回でも無限に使えます</b>（クールタイム中はボタンに残り秒数が表示されます。クールタイムは詠唱開始から数え、被弾で中断されても続きます）。約0.7秒のモーションの終わり約0.2秒でHPが35回復します。モーション中に被弾すると中断され、まだ回復していない分は入りません（回復済みの分は残ります）。回復中は防御・回避・攻撃でキャンセルできませんが、<b class="k">下がる・左・右・前への移動はできます</b>（近距離では左・真ん中・右ボタンがそのまま左移動・前進・右移動になります）。移動しながら詠唱すると回復モーションは<b class="k">0.9倍の速度</b>で少し遅くなります。<b class="k">敵から一定距離以内で回復すると、どの敵も踏み込む攻撃で回復を狩ってきます</b>（オークやブルワークなど重量級は感知範囲が少し狭めです）（詠唱を始めて約0.25秒後に踏み込み始め、多くの敵は詠唱が終わる前に届きます。大きなスライムは予備が長めです）。敵が技の後隙中は狩ってこないので、大きな隙の間か、十分離れてから使ってください。</li>
@@ -454,7 +477,7 @@
           <li>双剣士の単発技はモーションで見分けます。<b class="k">右手→左手の素早い横斬り2回</b>は、2回とも防御で受けてから反撃してください。<b class="k">片手だけ引いて斬る</b>のは通常斬りで、防御でも回避でも受けられます。<b class="k">深くしゃがんで両刀を低く交差させる</b>と、切り上げてきます。<b class="k">両刀を頭上に交差させて溜める</b>大技は、回避が正解です。ジャストガードで受けると敵が大きく崩れて反撃が確定しますが、通常ガードでは大きくのけぞります。</li>
           <li>双剣士の大技は<b class="k">「燕の残像斬り」</b>です。姿が消えて<b class="k">白い燕の軌跡が3本</b>走り、残像から<b class="k">同じリズムで斬撃が3連</b>来ます（ガードできます）。最後に正面で<b class="k">両剣が赤く光るX字斬り（ガード不能）</b>が来るので、<b class="k">回避ボタンで避けてください</b>。X字の残像が一瞬残ります。</li>
           <li>双剣士は、後ろに下がれるスペースがあると、たまに高速で後退して1.65秒溜めてから遠距離攻撃<b class="k">「風の刃」（威力30・ガード不能）</b>を放ちます（下がる距離は一瞬で離れるので、自動接近では追いつけません）。後退・溜めの間は<b class="k">両刃が赤く光り、放たれた風の刃も赤い</b>ので、ガードではなく横移動か回避で避けてください。当たると硬直も長めです。察して前に出て<b class="k">溜めている間に攻撃を当てるとキャンセルでき、双剣士が体幹を削れ切った時と同じダウン状態</b>になります（ダウン中は与ダメージ1.5倍）。溜めの後半に当てるとその一撃のダメージは半分になりますが、キャンセルとダウンは同じです。</li>
-          <li><b class="k">3体目「幽霊」</b>は、本体と右手・左手が浮いている敵です。普段は半透明で実体がなく、攻撃はすり抜けてしまいます。右手の通常攻撃は右手が右へ、左手の通常攻撃は左手が左へヒュッと消えます。叩き落としは手が上方向へ消えていきます。両手の大振りは両手が少し大きくなります。<b class="k">幽霊の判定は全体的に直線範囲で、通常攻撃や叩き落としは構えた瞬間の主人公と同じ軸に落ちてきます。後ろへ下がっても逃げられませんが、横へ移動すれば軸から外れて当たりません</b>（落ちる場所も軸の位置に見えます）。回避・ジャストガードでも対処できます。距離が離れている時は、螺旋状にまっすぐ飛ぶ<b class="k">ミニお化け</b>を1〜3回発射してきます（小技・ダメージ7。ガードすれば無傷です）。<b class="k">ミニお化け発射の後隙の間は幽霊が実体化している</b>ので、近づいて攻撃を当てられます。</li>
+          <li><b class="k">3体目「幽霊」</b>は、本体と右手・左手が浮いている敵です。普段は半透明で実体がなく、攻撃はすり抜けてしまいます。右手の通常攻撃は右手が右へ、左手の通常攻撃は左手が左へヒュッと消えます。叩き落としは手が上方向へ消えていきます。両手の大振りは両手が少し大きくなります。<b class="k">幽霊の判定は全体的に直線範囲で、通常攻撃や叩き落としは構えた瞬間の主人公と同じ軸に落ちてきます。後ろへ下がっても逃げられませんが、横へ移動すれば軸から外れて当たりません</b>（落ちる場所も軸の位置に見えます）。回避・ジャストガードでも対処できます。距離が離れている時は、螺旋状にまっすぐ飛ぶ<b class="k">ミニお化け</b>を1〜3回発射してきます（小技・ダメージ7）。<b class="k">遠距離ではボタンは切り替わらないので、左右移動で軸から外れて避けてください</b>（近距離で戦闘ボタンが出ている時にガードすれば無傷です）。<b class="k">ミニお化け発射の後隙の間は幽霊が実体化している</b>ので、近づいて攻撃を当てられます。</li>
           <li>幽霊の通常攻撃・叩き落としを<b class="k">通常ガードで受けると大きくのけぞり、幽霊はすぐ消えてしまうので反撃の隙は生まれません。</b>隙ができるのは、攻撃を<b class="k">回避した後</b>か、<b class="k">ジャストガード</b>した時だけです。ジャストガードしても実体化時間は延びず、隙は通常の後隙ぶんだけです。実体化中に一発当てると、また消えてしまいます（後述の左手のガード不能技の予備中だけ例外です）。</li>
           <li>幽霊のガード不能技は3種類で、どれも手が赤く光ります。<b class="k">抱き込み</b>は両手が大きくなって左右に構える大技です。<b class="k">左手のガード不能技</b>（中技）は左手が大きくなって赤く光り上へ消え、予備1.7秒の間は実体化していて、ダメージを受けても攻撃はキャンセルされません（その間に1〜2回攻撃できます）。背後から幽霊側へ攻撃する技で威力30、当たると幽霊側へ引き寄せられて硬直1秒です。<b class="k">右手のガード不能技</b>（小技）は右手が大きくならず赤くなって上へ消え、予備0.5秒・威力18・硬直0.9秒で、背後から前へ攻撃してきます。赤く光ったらガードではなく、<b class="k">回避ボタンで避けてください</b>（軸から横へ外れても避けられます）。幽霊はHPが低めなので、隙を数回取れば倒せます。</li>
           <li><b class="k">4体目「ブルワーク」（輪廻の処刑人）</b>は、背に巨大な車輪を背負った重装の処刑人です。HPが高く、一撃が重い代わりに後隙も大きめです。<b class="k">ガードでは受けきれません</b>。車輪の回転・傾きと、斧・肩・脚・頭の動きを見て、<b class="k">回避ボタンと位置取り</b>で対処してください。ガード不能の技や、大きく吹き飛ばして<b class="k">縁へ押し出す技</b>が多いので、端に追い込まれないよう中央寄りで戦うのが鍵です。重い技をガードするとスタミナを大きく削られますが、軽い技はガードやジャストガードで受けて反撃できます。<b class="k">ガード不能の技は斧（地割れ踏みつけは脚）が赤く光る</b>ので、光ったら回避ボタンに切り替えてください。大技<b class="k">「断頭大車輪」</b>は、背中の歯車が逆回転から加速して（蒸気と火花が出ます）<b class="k">横薙ぎ車輪斬りが2段</b>（ガードできます。<b class="k">ジャストガードすると歯車が止まり</b>、白い火花と大きな隙になります）、最後に<b class="k">刃と地面の弧が赤い縦回転の断頭（ガード不能）</b>が来るので回避ボタンで避けてください。</li>
@@ -464,10 +487,10 @@
           <li>星読の魔導師の技は杖と体の形で見分けます。<b class="k">杖を横へ振って小さな星を連ねたら</b>魔弾3連射、<b class="k">体を細くして杖を真っ直ぐこちらへ向けたら</b>高速の星穿ち（回復狩りの主力で、離れていても回復を狙撃してきます）、<b class="k">両腕を大きく広げたら</b>扇状3WAY、<b class="k">杖を地面へ突き立てて跪いたら</b>足元への魔法陣の罠です。罠は<b class="k">ガード不能で杖が赤く光る</b>ので、足元の魔法陣から離れてください（小技なので当たっても軽ダメージで、ひるみも最小限です）。<b class="k">杖を低く横へ薙いだら</b>横に広い魔力の波です。<b class="k">魔導師が遠くへワープし、画面が一瞬暗くなって上・左右に光る玉が浮いたら</b>大技「三星の審判」です。右の白玉が右へ、左の白玉が左へ弧を描いて飛んできて（どちらもガードできます）、最後に上の<b class="k">赤玉が少し大きくなって砕け、キラキラのダイヤ型の光になった瞬間にそこからビームが放たれます。ビームは玉があった場所では細く、こちらへ近づくほど少しずつ太くなって目の前を貫通します（赤玉だけガード不能で赤く光るので、回避してください）</b>。近づくと<b class="k">星間転移</b>で後方へ逃げたり、<b class="k">星震</b>の衝撃波で押し返したりしますが、転移には約8秒の間隔があるので連続では逃げられません。ただし<b class="k">短時間に3回攻撃を当てると、すぐ星間転移で逃げてしまいます</b>（連撃で一気に削るのはできません）。様子見は長めで、その間に攻撃や回復をすると星穿ちで咎めてきます。</li>
           <li><b class="k">7体目「鐘の処刑人」</b>は、背に青銅の鐘を負い大剣を構える、遅延攻撃とフェイントの処刑人です（HP230・体幹70、少し強め）。技は8種類で、<b class="k">鐘鳴横薙ぎ</b>（基本技）、<b class="k">遅延断頭斬</b>（大剣を高く掲げたまま<b class="k">こちらへ踏み込んで近づきながら溜め</b>、忘れた頃に振り下ろします。溜めている間は距離を詰めてくるので、後退だけでは逃げ切れません。剣先が震えて止まったら発生が近い合図です）、<b class="k">踏み込み突き</b>（様子見・回復への咎めもこれ）、<b class="k">掬い上げ</b>（低く沈んで切り上げ）、<b class="k">二連斬</b>（小斬り→少し溜めた二撃目）、<b class="k">処刑掴み</b>（<b class="k">ガード不能で左手と大剣が赤く光り</b>、掴まれると引き寄せられて硬直します。回避ボタンで避けてください）、<b class="k">跳躍叩きつけ</b>（跳び退いてから跳びかかる）、大技<b class="k">「終鐘断頭」</b>です。</li>
           <li>鐘の処刑人の核は<b class="k">フェイント</b>です。フェイントが混ざるのは<b class="k">ガード不能でも大技でもない技だけ</b>で、鐘鳴横薙ぎ・遅延断頭斬・踏み込み突き・掬い上げ・二連斬の初撃・跳躍叩きつけにたまに混ざります。その技を出しそうなモーションに入ってから出さずに、別の技へ切り替えるか、その場で止まります。<b class="k">フェイントしないのは処刑掴み（ガード不能）と大技「終鐘断頭」だけ</b>です。赤く光ったら本物です。見分け方は時間差ではなくモーションの合図で、<b class="k">剣先がすっと沈んで首が傾き、背の鐘が鈍く揺れたらフェイント</b>です。遅延断頭斬の本物は剣先が高いまま震えて踏み込み続け、フェイントは震えずに剣先が沈みます。跳躍叩きつけのフェイントは跳び退いたまま着地して止まるか、別の技へ切り替わります。合図を見てから回避を温存するか、止まった隙を叩くかが勝負で、早すぎる回避は切り替えた次の技に咎められます。フェイントは連続では来ません。</li>
-          <li>大技<b class="k">「終鐘断頭」</b>は、鐘が二度鳴って地面を伝う衝撃波が2段（ガードできます）来た後、大剣を天へ掲げて<b class="k">赤く光る断頭の一撃（ガード不能）</b>が落ちます。最後は<b class="k">回避ボタン</b>で避けてください。HP50%以下では優先的に使ってきます。様子見や回復への咎めは踏み込み突きで来ます。</li>
+          <li>大技<b class="k">「終鐘断頭」</b>は、鐘が二度鳴って地面を伝う衝撃波が2段（ガードできます）来た後、大剣を天へ掲げて<b class="k">赤く光る断頭の一撃（ガード不能）</b>が落ちます。最後は<b class="k">回避ボタン</b>で避けてください。HP50%以下では優先的に使ってきます。様子見や回復への咎めは踏み込み突きで来ます。鐘の処刑人の技は全体的に重く、<b class="k">ガードした時のノックバックと、ガード・被弾後の硬直が他の敵より長め</b>です。ガードで受け続けると間合いを戻されて反撃しにくいので、ジャストガードか回避で取るのが大事です。</li>
           <li><b class="k">8体目「グラヴィター」</b>は重力を操る浮遊する相手で、HP250・体幹80と少し強めです。技は8種類で、<b class="k">重力横薙ぎ</b>（基本技）、<b class="k">空間貫通突き</b>（当たると約1.5m押し出されます。<b class="k">ジャストガードすると押し出しは無効</b>です）、<b class="k">引力操作</b>（小技・軽ダメージで引き寄せられますが、操作はできます）、<b class="k">重圧二連撃</b>（2段目は<b class="k">ガード不能で核と手が赤く光る</b>ので回避してください）、<b class="k">斥力衝撃波</b>（約1.8m押し出されます。<b class="k">ジャストガードで押し出しが半分</b>になります）、<b class="k">重力跳躍</b>（跳んで着地衝撃）、<b class="k">空間断裂</b>（足元に紫の裂け目が開き、少し遅れて刃が走ります。裂け目から離れるかガードしてください）、大技<b class="k">「重力崩壊」</b>（吸引されてから正面で爆発します。<b class="k">ガード不能で核と手が赤く光り、背後は安全</b>です。吸引に逆らって下がるか、回避で抜けてください）。押し出し技は連続では来ませんが、<b class="k">崖際にいると押し出し技が出やすくなります</b>。中央寄りで戦うのが鍵です。</li>
           <li>グラヴィター自身も<b class="k">押し出されやすい性質</b>を持ちます。こちらの<b class="k">中技以上の攻撃（通常攻撃・強攻撃・ダッシュ攻撃）を当てると少しノックバック</b>し、大槌ではさらに大きく吹き飛んで硬直も付くので、良い殴り合いになります。下がり攻撃や短剣の連撃では押し出せません。崖際まで追い込めば、<b class="k">押し出して落として倒すこともできます</b>。逆に押し出し技で端へ追い込まれないよう、位置の取り合いが勝負です。様子見や回復への咎めは空間貫通突きの踏み込みで来ます。</li>
-          <li>敵のHPバー・その下の体幹ゲージとステージ選択はデバッグ用です。右上の選択を変えると、その敵で最初からになります。</li>
+          <li>敵のHPバー・その下の体幹ゲージとステージ選択はデバッグ用です。右上の選択を変えると、その敵で最初からになります。右上の<b class="k">「デバッグ」ボタンでデバッグモードをON/OFF</b>できます。OFFにすると、表示は自分のHPとスタミナだけになり、敵のHP・体幹ゲージ、戦闘開始などの中央表示、ミニマップ（配置図）、落下警告、ステージ選択・集計は出なくなります（操作ボタンと一時停止・最初から・BGM・デバッグ切替は残ります）。</li>
           <li><b class="k">BGM</b>は音声ファイルを使わず、その場で生成する低いパッドとまばらな単音の環境音が、効果音よりずっと小さな音量でうっすら流れます（最初のタップ／キー入力から開始）。右上の<b class="k">「BGM」ボタンでON/OFF</b>できます。</li>
           <li><b class="k">デバッグ集計</b>：右上の「集計」ボタン（キーボードは T）で、モンスター別・攻撃別（コンボは各撃ごと）に、被弾／通常ガード／ジャストガード／回避／空振りを集計表示できます。プレイ中は表示されず、開くと一時停止します。書き出しテキストのコピー・保存もできます（ページを開いている間の累計で、再読み込みで消えます）。</li>
           <li>キーボードは A / S / D / X（または ← ↓ →、J / K / L）、回復魔法は H でも操作できます。</li>
@@ -675,6 +698,8 @@ var JUST_GUARD_WINDOW = 0.20;  // 着弾のこの秒数前までにガード開�
 var JUST_GUARD_GRACE  = 0.05;   // 着弾後の入力遅延救済（秒・実数）
 var PLAYER_ATTACK_HIT_AT = 0.20; // 剣の通常攻撃の判定発生（秒・実数。武器ごとはWEAPON_DEFS参照）
 var GUARD_HOLD_DRAIN = 2.5;    // ガード長押し中のスタミナ消費（毎秒・軽め）。回復は一切しない
+var GUARD_START_STAM = 5;      // ガードを構え始めた時だけ消費するスタミナ（押し続けている間は追加なし。不足時は0まで減るだけでガード自体はできる）
+var GUARD_COOLDOWN = 0.10;     // ガードを一回使って離した後、再び構えられるまでのクールタイム（秒・実数。連打でジャストガードを狙い続けるのを防ぐ。押し続けている間は対象外）
 var FAR_CHARGE_DIST = COMBAT_EXIT * 1.6; // 近距離境界の1.6倍以上離れたら「離れすぎ」
 var FAR_CHARGE_TIME = 2.0;     // 離れすぎが約2秒続いたら突進を優先発動
 /* ダッシュ攻撃の基準（剣）：判定距離は通常攻撃と同じ3.2m・ダメージ15・スタミナ28・
@@ -832,40 +857,105 @@ function buildWeapons(scale) {
 }
 var WEAPONS = buildWeapons();
 var selectedWeapon = "sword";  // 開始画面の武器選択（戦闘開始時に確定）
+var debugMode = true;           // デバッグモード（右上ボタンで切替。OFFは自分のHP・スタミナだけ表示）
+var selectedDifficulty = "easy";  // 開始画面の難易度（戦闘開始時に確定。現状がイージー）
 var bossModeSelected = false;  // 開始画面のボス個体モード（戦闘開始時に確定）
 function weapon() { return WEAPONS[G.weapon] || WEAPONS.sword; }
 /* 戦闘範囲：敵との距離が武器の射程以内に入った時点で戦闘ボタンにする
    （敵の間合いとの大きい方は取らない。敵は戦闘開始と関係なく
    近づいてくる）。境界でのちらつきを防ぐため、移動ボタンへ戻るのは
    射程+0.35mを超えた時。
-   星読の魔導師の詠唱・魔弾、ミニお化け接近中の例外は従来どおり */
+   星読の魔導師の強い技の詠唱・魔弾の例外は従来どおり（幽霊の
+   ミニお化けは小技なので、遠距離では移動ボタンのまま横移動で避ける） */
 function combatEnterDist() { return weapon().range; }
 function combatExitDist() { return combatEnterDist() + 0.35; }
-/* ボス個体モード：敵の攻撃ダメージが2倍になり、敵のHPが固定で+50される
-   （こちらのダメージは通常どおり。ガード・ジャストガードで受ける
-   ダメージも2倍。体幹・スタミナ削り・ノックバックは変えない） */
-var BOSS_MODE_HP_BONUS = 50;   // ボス個体モードの敵HP固定加算
-function damageMul() { return G && G.bossMode ? 2 : 1; }
-/* 集計の実効値表示用：開始画面では選択中の状態、戦闘中はその戦闘の状態で出す */
-function displayBossHpBonus() {
-  var ov = document.getElementById("overlay");
-  return ((ov && !ov.hidden) ? bossModeSelected : (G && G.bossMode)) ? BOSS_MODE_HP_BONUS : 0;
+/* 難易度：現状をイージーとし、1段階上がるごとに敵HP固定+50・
+   攻撃力1.2倍・体幹上限1.2倍。ノーマルは1段階（HP+50・攻撃1.2倍・
+   体幹1.2倍）、ハードは2段階（HP+100・攻撃1.44倍・体幹1.44倍）。
+   ボス個体モードは固定加算ではなく倍率で、難易度適用後の敵HP1.5倍・
+   攻撃1.5倍（体幹は変えない）。攻撃の倍率は攻撃ダメージと
+   ガード・ジャストガードで受けるダメージにかかり、スタミナ削り・
+   ノックバックと、こちらのダメージ・体幹削りは変えない。
+   どちらも開始画面で選び、戦闘開始で確定する（戦闘中は固定） */
+var DIFFICULTIES = {
+  easy:   { name: "イージー", step: 0 },
+  normal: { name: "ノーマル", step: 1 },
+  hard:   { name: "ハード",   step: 2 }
+};
+var DIFF_HP_PER_STEP = 50;          // 難易度1段階ごとの敵HP固定加算
+var DIFF_ATK_MUL_PER_STEP = 1.2;    // 難易度1段階ごとの攻撃力倍率
+var DIFF_POSTURE_MUL_PER_STEP = 1.2; // 難易度1段階ごとの体幹上限倍率
+var BOSS_MODE_HP_MUL = 1.5;         // ボス個体モードの敵HP倍率（難易度適用後）
+var BOSS_MODE_ATK_MUL = 1.5;        // ボス個体モードの攻撃倍率
+function diffStep(key) { return DIFFICULTIES[key] ? DIFFICULTIES[key].step : 0; }
+function diffName(key) { return DIFFICULTIES[key] ? DIFFICULTIES[key].name : DIFFICULTIES.easy.name; }
+function round3(v) { return Math.round(v * 1000) / 1000; }
+function enemyHpFor(baseHp, diffKey, boss) {
+  return round3((baseHp + DIFF_HP_PER_STEP * diffStep(diffKey)) * (boss ? BOSS_MODE_HP_MUL : 1));
+}
+function enemyPostureFor(basePosture, diffKey) {
+  return round3(basePosture * Math.pow(DIFF_POSTURE_MUL_PER_STEP, diffStep(diffKey)));
+}
+function enemyAtkMulFor(diffKey, boss) {
+  return round3(Math.pow(DIFF_ATK_MUL_PER_STEP, diffStep(diffKey)) * (boss ? BOSS_MODE_ATK_MUL : 1));
+}
+function damageMul() { return G ? enemyAtkMulFor(G.difficulty, G.bossMode) : 1; }
+/* 敵名の後ろに付ける難易度・ボス個体の表示（イージー・通常個体では付けない） */
+function settingSuffix(bossLabel) {
+  var parts = [];
+  if (G && diffStep(G.difficulty) > 0) parts.push(diffName(G.difficulty));
+  if (G && G.bossMode) parts.push(bossLabel || "ボス個体");
+  return parts.length ? "（" + parts.join("・") + "）" : "";
 }
 /* 集計の実効値表示用：開始画面では選択中の状態、戦闘中はその戦闘の状態で出す */
-function displayDamageMul() {
+function displayDifficulty() {
   var ov = document.getElementById("overlay");
-  return ((ov && !ov.hidden) ? bossModeSelected : (G && G.bossMode)) ? 2 : 1;
+  return (ov && !ov.hidden) ? selectedDifficulty : (G ? G.difficulty : "easy");
 }
-/* 様子見：敵がこちらへ近づく途中と、攻撃を終えた後（後隙が終わった時点）に
-   一定確率で発生する。様子見中も敵は立ち止まらず、蛇行しながら間合いを
+function displayBossMode() {
+  var ov = document.getElementById("overlay");
+  return !!((ov && !ov.hidden) ? bossModeSelected : (G && G.bossMode));
+}
+function displayDamageMul() { return enemyAtkMulFor(displayDifficulty(), displayBossMode()); }
+function displayEnemyHp(baseHp) { return enemyHpFor(baseHp, displayDifficulty(), displayBossMode()); }
+function displayEnemyPosture(basePosture) { return enemyPostureFor(basePosture, displayDifficulty()); }
+/* 集計の実効値一覧の見出し行（イージー・通常個体では空） */
+function displaySettingText() {
+  var d = displayDifficulty(), boss = displayBossMode(), step = diffStep(d);
+  if (step === 0 && !boss) return "";
+  var hpText = step > 0 ? "（基礎値+" + (DIFF_HP_PER_STEP * step) + "）" : "基礎値";
+  if (boss) hpText += "×" + BOSS_MODE_HP_MUL;
+  return "難易度" + diffName(d) + (boss ? "・ボス個体モード" : "") +
+    "：敵HPは" + hpText + "、攻撃ダメージ×" + displayDamageMul() +
+    "（ガード削り含む）、体幹上限×" + round3(Math.pow(DIFF_POSTURE_MUL_PER_STEP, step)) +
+    "（敵の威力・ガード削り・HP・攻撃基礎値・体幹上限は実効値。こちらの威力・体幹削り・スタミナ削り・ノックバックは通常どおり）";
+}
+/* 様子見：近づく途中と、攻撃の後隙が終わった時に確率で入る
+   （後隙明けの抽選は通常38%・スライム22%・星読の魔導師16%で、
+   様子見開始から3.8〜5.5秒のクールダウン中は入らない。
+   連撃の途中・咎め攻撃の後・魔導師のバースト後の隙などは除く）。
+   様子見中も敵は立ち止まらず、蛇行しながら間合いを
    詰めたり間合いを保って回り込んだりと動き続けるが、攻撃はしない。
    その間にダッシュ攻撃・通常攻撃・回復魔法を使うと（防御・回避・移動は除く）、
    反応して出だしの早い踏み込み攻撃で迎撃してくる。敵の攻撃の後隙など
    適切なタイミングの攻撃は従来どおり通り、咎められるのは様子見中だけ。
    様子見の表示や色の予告は出さず、動き方だけで見分ける
-   （スライムのチュートリアル表示は従来どおり） */
-var WATCH_AFTER_CHANCE = 0.38;          // 攻撃を終えた後に様子見へ入る確率
-var WATCH_AFTER_CHANCE_SLIME = 0.22;    // スライムはチュートリアルなので低め
+   （スライムのチュートリアル表示は従来どおり）。
+   後隙ゼロ：攻撃の後隙中に主人公が敵の間合い（enemyMaai）の外にいて、
+   かつその攻撃で主人公がダメージを受けていない場合に限り、
+   その後隙につき1回だけ50%抽選し、当たれば残りの後隙がゼロになって
+   すぐ次の行動へ移る。後退して後隙明けにダッシュ攻撃する繰り返しへの対処。
+   大技（tier largeとボス大技の各段）と突進攻撃系（突進・赤熱突進・
+   跳躍・踏み込み攻撃など、敵が突っ込んでくる技。isRushAtk参照）は
+   対象外で、空振りさせた報酬の後隙はそのまま残る。
+   ガード・ジャストガードでHPが少しでも減れば
+   その攻撃では対象外（小技ガードの無傷は対象のまま）。
+   連撃の段間と、ジャストガード後の崩れ・中断の硬直・
+   フェイントで止まった隙には適用しない（攻撃そのものの後隙だけ） */
+var WATCH_AFTER_CHANCE = 0.38;          // 後隙明けに様子見へ入る確率（通常）
+var WATCH_AFTER_CHANCE_SLIME = 0.22;    // 同・大きなスライム
+var WATCH_AFTER_CHANCE_ASTRO = 0.16;    // 同・星読の魔導師
+var REC_ZERO_CHANCE = 0.5;              // 間合い外で後隙がゼロになる確率（後隙1回につき1回だけ抽選）
 var WATCH_PUNISH_DIST = 6.8;            // この距離以内で手を出すと咎められる
 var WATCH_REACT_DELAY = 0.04;           // 手を出してから咎め攻撃に入るまでの反応時間
 var WATCH_PUNISH_WINDUP = 0.10;         // 咎め攻撃の発生までの上限（秒・実数。通常の回復狩りより早め）
@@ -960,9 +1050,9 @@ var ATK_DEFS = {
      背後から幽霊側へ攻撃し、当たると幽霊側へ引き寄せられる。削りは設定しない */
   ghLeft: { owner: "ghost", tier: "medium", dmgPct: 300, chipPct: 0,  stamPct: 0,  kbGPct: 28,  kbHPct: 28, range: 3.15, windup: 1.7, windup2: 1.7, strike: 0.28, rec: 1, hitAt: 0.1, vline: 0.85, unblockable: true, hitStun: 1, pullPct: 28, blockstun: 0.5 },
   /* 右手ガード不能（小技）：右手は大きくならず赤くなって上へ消える。背後から前へ攻撃 */
-  ghRight: { owner: "ghost", tier: "small", dmgPct: 180, chipPct: 0,  stamPct: 0,  kbGPct: 5,  kbHPct: 10, range: 3.05, windup: 0.5, windup2: 0.5, strike: 0.22, rec: 1.3, hitAt: 0.08, vline: 0.65, unblockable: true, hitStun: 0.9, blockstun: 0.12 },
+  ghRight: { owner: "ghost", tier: "small", dmgPct: 180, chipPct: 0,  stamPct: 0,  kbGPct: 5,  kbHPct: 10, range: 3.05, windup: 0.5, windup2: 0.5, strike: 0.22, rec: 0.8, hitAt: 0.08, vline: 0.65, unblockable: true, hitStun: 0.9, blockstun: 0.12 },
   /* 抱き込み（大技・ガード不能）：両手が大きくなって左右に構え、体が薄くなって浮き上がる */
-  ghEmbrace: { owner: "ghost", tier: "large", dmgPct: 360, chipPct: 360, stamPct: 0,  kbGPct: 52,  kbHPct: 70, range: 3.25, windup: 1.15, windup2: 1, strike: 0.32, rec: 1.95, hitAt: 0.12, vline: 0.95, unblockable: true, blockstun: 1.15 },
+  ghEmbrace: { owner: "ghost", tier: "large", dmgPct: 360, chipPct: 360, stamPct: 0,  kbGPct: 52,  kbHPct: 70, range: 3.25, windup: 1.15, windup2: 1, strike: 0.32, rec: 1.2, hitAt: 0.12, vline: 0.95, unblockable: true, blockstun: 1.15 },
   ghPunish: { owner: "ghost", tier: "medium", dmgPct: 120, chipPct: 40,  stamPct: 300, kbGPct: 26,  kbHPct: 26, range: 2.95, windup: 0.16, windup2: 0.16, strike: 0.14, rec: 1, hitAt: 0, vline: 0.70, blockstun: 0.9 },
   oPunish: { owner: "brute", tier: "medium", dmgPct: 160, chipPct: 30,  stamPct: 260, kbGPct: 16,  kbHPct: 32, range: 2.95, windup: 0.14, windup2: 0.14, strike: 0.16, rec: 1, hitAt: 0, blockstun: 0.65 },
   gPunish: { owner: "gale", tier: "medium", dmgPct: 120, chipPct: 20,  stamPct: 200, kbGPct: 12,  kbHPct: 26, range: 2.95, windup: 0.1, windup2: 0.1, strike: 0.14, rec: 0.8, hitAt: 0, blockstun: 0.65 },
@@ -1098,21 +1188,24 @@ var ATK_DEFS = {
      止める／別技へ切り替える（bellChoose参照）。
      遅延断頭斬は溜めている間こちらへ踏み込んで近づきながら攻撃する。
      赤はガード不能の処刑掴みと終鐘断頭の最後の一撃だけ（左手と大剣が赤く光る。
-     赤く光ったら本物で、フェイントで赤が消えることはない） */
-  bkSweep:  { owner: "bell", tier: "medium", dmgPct: 170, chipPct: 30, stamPct: 260, kbGPct: 14, kbHPct: 30, range: 3.35, windup: 0.60, windup2: 0.54, strike: 0.20, rec: 0.85, hitAt: 0.08, halfAngle: 1.00, blockstun: 0.62 },
-  bkDelay:  { owner: "bell", tier: "large",  dmgPct: 270, chipPct: 110, stamPct: 560, kbGPct: 40, kbHPct: 54, range: 3.45, windup: 1.30, windup2: 1.22, strike: 0.24, rec: 1.20, hitAt: 0.10, line: 0.65, blockstun: 0.95 },
-  bkThrust: { owner: "bell", tier: "medium", dmgPct: 190, chipPct: 40, stamPct: 300, kbGPct: 16, kbHPct: 34, range: 3.50, windup: 0.58, windup2: 0.52, strike: 0.18, rec: 0.90, hitAt: 0.07, line: 0.50, blockstun: 0.65 },
-  bkRising: { owner: "bell", tier: "medium", dmgPct: 180, chipPct: 40, stamPct: 300, kbGPct: 18, kbHPct: 36, range: 3.15, windup: 0.55, windup2: 0.50, strike: 0.20, rec: 0.85, hitAt: 0.08, line: 0.60, blockstun: 0.65 },
-  bkTwin1:  { owner: "bell", tier: "small",  dmgPct: 80,  chipPct: 0,  stamPct: 90,  kbGPct: 5,  kbHPct: 12, range: 3.10, windup: 0.38, windup2: 0.35, strike: 0.15, rec: 0.16, hitAt: 0.06, halfAngle: 0.85, blockstun: 0.12 },
-  bkTwin2:  { owner: "bell", tier: "medium", dmgPct: 160, chipPct: 40, stamPct: 300, kbGPct: 20, kbHPct: 38, range: 3.25, windup: 0.58, windup2: 0.53, strike: 0.20, rec: 0.95, hitAt: 0.08, line: 0.62, blockstun: 0.70 },
-  bkGrab:   { owner: "bell", tier: "medium", dmgPct: 220, chipPct: 0,  stamPct: 0,   kbGPct: 20, kbHPct: 20, range: 2.95, windup: 0.85, windup2: 0.80, strike: 0.22, rec: 1.30, hitAt: 0.09, line: 0.55, unblockable: true, hitStun: 0.8, pullPct: 30, blockstun: 0.5 },
-  bkLeap:   { owner: "bell", tier: "large",  dmgPct: 250, chipPct: 90, stamPct: 540, kbGPct: 38, kbHPct: 52, range: 2.55, windup: 0.90, windup2: 0.85, strike: 0.22, rec: 1.35, hitAt: 0, blockstun: 0.95 },
+     赤く光ったら本物で、フェイントで赤が消えることはない）。
+     全体的に重い相手として、ガード時のノックバック（kbGPct）と
+     ガード・被弾後の硬直（blockstun。中技の被弾硬直はその2倍、大技は
+     同等+0.5秒。処刑掴みはhitStun）を長めに取っている */
+  bkSweep:  { owner: "bell", tier: "medium", dmgPct: 170, chipPct: 30, stamPct: 260, kbGPct: 20, kbHPct: 30, range: 3.35, windup: 0.60, windup2: 0.54, strike: 0.20, rec: 0.85, hitAt: 0.08, halfAngle: 1.00, blockstun: 0.80 },
+  bkDelay:  { owner: "bell", tier: "large",  dmgPct: 270, chipPct: 110, stamPct: 560, kbGPct: 52, kbHPct: 54, range: 3.45, windup: 1.30, windup2: 1.22, strike: 0.24, rec: 1.20, hitAt: 0.10, line: 0.65, blockstun: 1.15 },
+  bkThrust: { owner: "bell", tier: "medium", dmgPct: 190, chipPct: 40, stamPct: 300, kbGPct: 22, kbHPct: 34, range: 3.50, windup: 0.58, windup2: 0.52, strike: 0.18, rec: 0.90, hitAt: 0.07, line: 0.50, blockstun: 0.83 },
+  bkRising: { owner: "bell", tier: "medium", dmgPct: 180, chipPct: 40, stamPct: 300, kbGPct: 24, kbHPct: 36, range: 3.15, windup: 0.55, windup2: 0.50, strike: 0.20, rec: 0.85, hitAt: 0.08, line: 0.60, blockstun: 0.83 },
+  bkTwin1:  { owner: "bell", tier: "small",  dmgPct: 80,  chipPct: 0,  stamPct: 90,  kbGPct: 8,  kbHPct: 12, range: 3.10, windup: 0.38, windup2: 0.35, strike: 0.15, rec: 0.16, hitAt: 0.06, halfAngle: 0.85, blockstun: 0.18 },
+  bkTwin2:  { owner: "bell", tier: "medium", dmgPct: 160, chipPct: 40, stamPct: 300, kbGPct: 27, kbHPct: 38, range: 3.25, windup: 0.58, windup2: 0.53, strike: 0.20, rec: 0.95, hitAt: 0.08, line: 0.62, blockstun: 0.88 },
+  bkGrab:   { owner: "bell", tier: "medium", dmgPct: 220, chipPct: 0,  stamPct: 0,   kbGPct: 20, kbHPct: 20, range: 2.95, windup: 0.85, windup2: 0.80, strike: 0.22, rec: 1.30, hitAt: 0.09, line: 0.55, unblockable: true, hitStun: 1.0, pullPct: 38, blockstun: 0.5 },
+  bkLeap:   { owner: "bell", tier: "large",  dmgPct: 250, chipPct: 90, stamPct: 540, kbGPct: 50, kbHPct: 52, range: 2.55, windup: 0.90, windup2: 0.85, strike: 0.22, rec: 1.35, hitAt: 0, blockstun: 1.15 },
   /* 大技「終鐘断頭」：鐘が二度鳴って衝撃波2段（中技・ガード可。赤なし。
      鐘の音と黄金の波で見せる）、最後に大剣を天へ掲げた断頭の一撃
      （大技・ガード不能。左手と大剣が赤く光る。回避ボタンで避けられる） */
-  bkToll1:  { owner: "bell", tier: "medium", dmgPct: 130, chipPct: 40, stamPct: 300, kbGPct: 24, kbHPct: 36, range: 3.80, windup: 0.85, windup2: 0.85, strike: 0.22, rec: 0.20, hitAt: 0.09, halfAngle: 1.05, blockstun: 0.60 },
-  bkToll2:  { owner: "bell", tier: "medium", dmgPct: 130, chipPct: 40, stamPct: 300, kbGPct: 24, kbHPct: 36, range: 3.80, windup: 0.62, windup2: 0.62, strike: 0.22, rec: 0.24, hitAt: 0.09, halfAngle: 1.05, blockstun: 0.60 },
-  bkFinal:  { owner: "bell", tier: "large",  dmgPct: 380, chipPct: 0,  stamPct: 0,   kbGPct: 58, kbHPct: 78, range: 4.25, windup: 0.95, windup2: 0.95, strike: 0.26, rec: 1.95, hitAt: 0.11, line: 0.98, unblockable: true, blockstun: 1.0 }   // 大技最終段の断頭叩きつけ：範囲を少し広めに（衝撃波2段は従来どおり）
+  bkToll1:  { owner: "bell", tier: "medium", dmgPct: 130, chipPct: 40, stamPct: 300, kbGPct: 32, kbHPct: 36, range: 3.80, windup: 0.85, windup2: 0.85, strike: 0.22, rec: 0.20, hitAt: 0.09, halfAngle: 1.05, blockstun: 0.78 },
+  bkToll2:  { owner: "bell", tier: "medium", dmgPct: 130, chipPct: 40, stamPct: 300, kbGPct: 32, kbHPct: 36, range: 3.80, windup: 0.62, windup2: 0.62, strike: 0.22, rec: 0.24, hitAt: 0.09, halfAngle: 1.05, blockstun: 0.78 },
+  bkFinal:  { owner: "bell", tier: "large",  dmgPct: 380, chipPct: 0,  stamPct: 0,   kbGPct: 72, kbHPct: 78, range: 4.25, windup: 0.95, windup2: 0.95, strike: 0.26, rec: 1.95, hitAt: 0.11, line: 0.98, unblockable: true, blockstun: 1.20 }   // 大技最終段の断頭叩きつけ：範囲を少し広めに（衝撃波2段は従来どおり）
 };
 /* 敵の技の実数値を組み立てる。威力系は基礎値×技倍率×個体倍率、
    秒数は実秒数÷モーション速度倍率。個体倍率は
@@ -1234,8 +1327,7 @@ function updateModeBanner() {
     banner.innerHTML = "戦闘<small>左=防御　中=回避　右=攻撃</small>";
   } else if (G.mode === "combat" && G.farCombat) {
     banner.className = "hud combat";
-    banner.innerHTML = (G.threatKind === "ghost" ? "ミニお化け接近中" : "詠唱中") +
-      "：戦闘＋前進<small>左=防御　中=回避／前進　右=攻撃</small>";
+    banner.innerHTML = "詠唱中：戦闘＋前進<small>左=防御　中=回避／前進　右=攻撃</small>";
   } else if (G.mode === "combat") {
     banner.className = "hud combat";
     banner.innerHTML = "近距離：戦闘<small>左=防御　中=回避　右=攻撃</small>";
@@ -1254,7 +1346,12 @@ function rushShownActive() {
   return rushWindowActive() && G.mode === "far" && G.player.state !== "heal";
 }
 function setButtons(mode) {
-  document.body.className = mode + (G && G.farCombat ? " farCombat" : "");
+  /* bodyのクラスを丸ごと上書きするので、デバッグOFFの印（debug-off）も
+     ここで必ず付け直す。付け忘れるとボタン切替のたびにデバッグ表示が
+     復活してしまう（デバッグ設定はdebugModeが唯一の正で、右上ボタンと
+     開始画面ボタンはどちらもsetDebugModeで同じ値を切り替える） */
+  document.body.className = mode + (G && G.farCombat ? " farCombat" : "") +
+    (!debugMode ? " debug-off" : "");
   rightBtnKey = "";
   btnEls[2].classList.remove("dashAttack");
   var defs = BTN_DEFS[mode];
@@ -1383,11 +1480,15 @@ var G = null;
 function newGame(enemyType) {
   var type = ENEMY_TYPES[enemyType] ? enemyType : "brute";
   var et = ENEMY_TYPES[type];
+  var diffKey = DIFFICULTIES[selectedDifficulty] ? selectedDifficulty : "easy";
+  var enemyHp = enemyHpFor(et.hp, diffKey, bossModeSelected);
+  var enemyPosture = enemyPostureFor(et.posture, diffKey);
   return {
     running: false, paused: false, over: false, result: "",
     time: 0, timeScale: 1, slowTimer: 0, hitStop: 0, flashWhite: 0, darkFlash: 0, monoFlash: 0,   // darkFlash=三星の審判の開始時に画面が一瞬暗くなる演出／monoFlash=千鏡返しの開始時に画面が一瞬モノクロ化する演出の残り時間
     weapon: WEAPONS[selectedWeapon] ? selectedWeapon : "sword",   // 開始画面で選んだ武器（戦闘中は固定）
-    bossMode: bossModeSelected,   // ボス個体モード（敵ダメージ2倍＋敵HP固定+50。戦闘中は固定）
+    difficulty: diffKey,   // 難易度（1段階ごとに敵HP+50・攻撃1.2倍・体幹1.2倍。戦闘中は固定）
+    bossMode: bossModeSelected,   // ボス個体モード（難易度適用後の敵HP1.5倍・攻撃1.5倍。戦闘中は固定）
     mode: "far", pendingHit: null,           // 着弾直後のジャストガード救済（0.05秒）
     farCombat: false, threatKind: "",        // 遠距離詠唱中の戦闘＋前進ボタン（modeは"combat"のまま）
     carryFwd: 0,                             // 入力引き継ぎ中の前進（1=真ん中ボタン／2=前進ボタンの指）
@@ -1395,8 +1496,9 @@ function newGame(enemyType) {
     player: {
       x: 0, y: -4.6, hp: BASE_STATS.player.hp, hpMax: BASE_STATS.player.hp, stam: BASE_STATS.player.stam, stamMax: BASE_STATS.player.stam,
       state: "idle", t: 0, dur: 0,            // idle/attack/charge(大槌の溜め)/dodge/blockstun/hit/recover/guardbreak/falling/dead
-      recoverKind: "", guardEngaged: false, guardCooldownPending: false,
-      guardPressAt: -99, justGuardAt: -99, lightBlockAt: -99, lastBlockWeight: "", healApplied: 0,
+      recoverKind: "", guardEngaged: false, guardCooldownPending: false, guardCostPaid: false,   // guardCostPaid=今回のガード構えで開始コスト5を支払い済み（ボタンを離すとリセット）
+      guardPressAt: -99, guardCdUntil: -99, guardPressValid: false,   // guardCdUntil=ガード再使用クールタイム終了時刻／guardPressValid=今回の防御ボタン押下が有効なガード入力か
+      justGuardAt: -99, lightBlockAt: -99, lastBlockWeight: "", healApplied: 0,
       vx: 0, vy: 0, hitDone: false,
       attackKind: "normal", attackLanded: false, dashDirX: 0, dashDirY: 0, healPunishChecked: false, retreatStepLeft: 0,   // 下がり攻撃の1mステップ残り距離
       hitAt: 0.20, atkPressActive: false, atkPressT: 0, chainCount: 0,   // 攻撃の判定時刻／攻撃ボタン長押し計測／短剣の連撃数
@@ -1411,10 +1513,10 @@ function newGame(enemyType) {
     enemy: {
       type: type, name: et.name,
       atkBase: et.atk, rangeBase: et.range, motionSpeed: et.motionSpeed,   // 実効基礎値（間合いの目安・モーション速度倍率）
-      x: 0, y: 2.0, visX: 0, visY: 2.0, visLag: false, hp: et.hp + (bossModeSelected ? BOSS_MODE_HP_BONUS : 0), hpMax: et.hp + (bossModeSelected ? BOSS_MODE_HP_BONUS : 0),   // ボス個体モードは敵HP固定+50。visX/visY=見た目座標（双剣士の後退だけ実座標から遅れる）
+      x: 0, y: 2.0, visX: 0, visY: 2.0, visLag: false, hp: enemyHp, hpMax: enemyHp,   // 難易度（HP固定加算）とボス個体モード（HP1.5倍）適用後のHP。visX/visY=見た目座標（双剣士の後退だけ実座標から遅れる）
       state: "approach", t: 0, dur: 0,        // approach/idle/windup/strike/recovery/down/dead
       atk: "normal", hitDone: false, flash: 0,
-      posture: 0, postureMax: et.posture, postureIdleT: 99, downImmuneT: 0,   // 体幹ゲージ（デバッグ表示あり）
+      posture: 0, postureMax: enemyPosture, postureIdleT: 99, downImmuneT: 0,   // 体幹ゲージ（デバッグ表示あり）
       lightStreak: 0, lastAtkEndAt: -99, minRecDone: false,   // 小技・通常攻撃の連続回数と最低後隙の適用済み
       strafeDir: 1, waitT: 0, deadT: 0,
       chargeCd: 2.2, chargePriorityCd: 0, lastChargeAt: -99, farTimer: 0, comboCd: 3.5,
@@ -1432,7 +1534,8 @@ function newGame(enemyType) {
       mirrorEchoes: [], mirrorRealX: 0, mirrorRealY: 0, mirrorHitDone: false, mirrorModeLock: false,
       /* 大きなスライム：様子見の間隔・様子見後のゆっくり接近・ガードブレイク後の攻撃抑制 */
       slimeWatchCd: 0, slimeSlowT: 0, slimeNoAtkUntil: -1, slimeBigSoundDone: false, slimePunishSpeed: 0, slimeRushCd: 4,   // 赤熱突進の間隔（初回は開始4秒後から候補。チュートリアルで目にするよう重みは高め）
-      watchKind: "", watchDir: 1, watchReactT: 0, watchCd: 0, watchPunish: false, windupDur: 0, strikeFxDone: false,   // 様子見（approach/after/slimeIdle）と咎め反応
+      watchKind: "", watchDir: 1, watchReactT: 0, watchCd: 0, watchPunish: false, atkWasPunish: false, windupDur: 0, strikeFxDone: false,   // 様子見（approach/after/slimeIdle）と咎め反応。atkWasPunish=今の技が咎め／回復狩り（その後隙明けに様子見を重ねない）
+      recZeroEligible: false, recZeroRolled: false, atkDamagedPlayer: false,   // 後隙ゼロ抽選の対象（攻撃の後隙だけ）／抽選済み／その攻撃で主人公にHPダメージを与えたか
       projectiles: [], castStep: 0, castVariant: "", healPunish: false,   // 星読の魔導師：魔弾・罠・波・三星の審判／詠唱の段階／咎め・回復狩りの区別
       teleportCd: 0, trapCd: 2, waveCd: 3, shockCd: 0,   // 星間転移（CT8秒）・星骸の罠・天幕の奔流・星震の間隔
       astroBurstCount: 0, astroBurstLimit: 2, astroGapT: 0,   // 魔導師：バースト行動の回数と上限／攻撃しない隙の残り時間
@@ -1622,7 +1725,7 @@ function fmtEff(v) { return String(Math.round(v * 1000) / 1000); }
 function atkEffectiveText(atk) {
   var a = ATKS[atk];
   if (!a) return "";
-  var mul = displayDamageMul();   // ボス個体モードでは威力・ガード削りが2倍
+  var mul = displayDamageMul();   // 難易度・ボス個体モードでは威力・ガード削りがその倍率になる
   var parts = ["威力" + fmtEff(a.dmg * mul), "ガード削り" + fmtEff(a.chip * mul),
     "スタミナ削り" + fmtEff(a.stam),
     "前隙" + fmtEff(a.windup) + (a.windup2 !== a.windup ? "（HP半分以下" + fmtEff(a.windup2) + "）" : "") + "秒",
@@ -1646,7 +1749,7 @@ function atkEffectiveText(atk) {
 }
 function weaponEffectiveLines() {
   var lines = [];
-  var mul = 1;   // ボス個体モードでもこちらの威力は通常どおり（2倍は敵の攻撃、HP+50は敵だけ）
+  var mul = 1;   // 難易度・ボス個体モードでもこちらの威力は通常どおり（倍率がかかるのは敵だけ）
   ["sword", "light", "hammer"].forEach(function (key) {
     var w = WEAPONS[key];
     lines.push(w.name + "（基礎：攻撃" + fmtEff(w.atkBase) + "・体幹削り" + fmtEff(w.postureBase) +
@@ -1679,14 +1782,15 @@ function weaponEffectiveLines() {
 }
 function effectiveListLines() {
   var lines = ["■ 実効値一覧（実際のダメージ・体幹削り・秒数）"];
-  if (displayDamageMul() > 1) lines.push("ボス個体モード：敵の攻撃ダメージ×2・敵HP固定+50（敵の威力・ガード削り・HPは実効値。こちらの威力・体幹・スタミナ削り・ノックバックは通常どおり）");
+  var settingText = displaySettingText();
+  if (settingText) lines.push(settingText);
   lines.push("【武器】");
   weaponEffectiveLines().forEach(function (l) { lines.push(l); });
   lines.push("【敵】");
   DBG_ORDER.forEach(function (type) {
     var et = ENEMY_TYPES[type];
-    lines.push(et.name + "（HP" + fmtEff(et.hp + displayBossHpBonus()) + "・攻撃基礎値" + fmtEff(et.atk) +
-      "・体幹上限" + fmtEff(et.posture) + "・間合い" + fmtEff(et.range) +
+    lines.push(et.name + "（HP" + fmtEff(displayEnemyHp(et.hp)) + "・攻撃基礎値" + fmtEff(et.atk * displayDamageMul()) +
+      "・体幹上限" + fmtEff(displayEnemyPosture(et.posture)) + "・間合い" + fmtEff(et.range) +
       "m・モーション速度×" + fmtEff(et.motionSpeed) + "）");
     (ATK_ORDER[type] || []).forEach(function (atk) {
       var meta = ATK_META[atk] || { name: atk };
@@ -1698,12 +1802,13 @@ function effectiveListLines() {
 function effectiveListHtml(open) {
   var html = '<details class="tierList"' + (open ? " open" : "") +
     "><summary>実効値一覧（実際のダメージ・体幹削り・秒数）</summary>";
-  if (displayDamageMul() > 1) html += "<p>ボス個体モード：敵の攻撃ダメージ×2・敵HP固定+50（敵の威力・ガード削り・HPは実効値。こちらの威力・体幹・スタミナ削り・ノックバックは通常どおり）</p>";
+  var settingText = displaySettingText();
+  if (settingText) html += "<p>" + escHtml(settingText) + "</p>";
   html += "<h4>武器</h4><p>" + weaponEffectiveLines().map(escHtml).join("<br>") + "</p>";
   DBG_ORDER.forEach(function (type) {
     var et = ENEMY_TYPES[type];
-    html += "<h4>" + escHtml(et.name) + "（HP" + fmtEff(et.hp + displayBossHpBonus()) + "・攻撃基礎値" + fmtEff(et.atk) +
-      "・体幹上限" + fmtEff(et.posture) + "・間合い" + fmtEff(et.range) +
+    html += "<h4>" + escHtml(et.name) + "（HP" + fmtEff(displayEnemyHp(et.hp)) + "・攻撃基礎値" + fmtEff(et.atk * displayDamageMul()) +
+      "・体幹上限" + fmtEff(displayEnemyPosture(et.posture)) + "・間合い" + fmtEff(et.range) +
       "m・モーション速度×" + fmtEff(et.motionSpeed) + "）</h4><p>" +
       (ATK_ORDER[type] || []).map(function (atk) {
         var meta = ATK_META[atk] || { name: atk };
@@ -2032,6 +2137,7 @@ function buildStatsText() {
 }
 var statsPausedGame = false;
 function openStats() {
+  if (!debugMode) return;   // デバッグOFFでは集計を開けない（ボタンも非表示）
   renderStats();
   document.getElementById("statsOverlay").hidden = false;
   if (G.running && !G.over && !G.paused) {
@@ -2259,6 +2365,38 @@ function setBgm(on) {
 document.getElementById("bgmBtn").addEventListener("click", function () {
   setBgm(!bgmOn);
 });
+/* デバッグモード切替：OFFでは自分のHP・スタミナだけ表示する
+   （敵HP・体幹、中央メッセージ、ミニマップ等はCSSと各表示側で止める）。
+   設定の正はdebugModeひとつで、右上ボタンと開始画面ボタンはどちらも
+   ここを通して切り替え、両方の表示を常に同期させる。ボタン切替
+   （setButtons）でbodyのクラスが上書きされてもdebug-offは付け直される */
+function setDebugMode(v) {
+  debugMode = !!v;
+  document.body.classList.toggle("debug-off", !debugMode);
+  var btn = document.getElementById("debugBtn");
+  btn.textContent = debugMode ? "デバッグ ON" : "デバッグ OFF";
+  btn.setAttribute("aria-pressed", debugMode ? "true" : "false");
+  var panelBtn = document.getElementById("debugModeBtnPanel");
+  if (panelBtn) {
+    panelBtn.classList.toggle("selected", !debugMode);   // OFFの時だけ目立たせる
+    panelBtn.setAttribute("aria-pressed", debugMode ? "true" : "false");
+    document.getElementById("debugModeLabel").textContent =
+      "デバッグ表示：" + (debugMode ? "ON" : "OFF（自分のHP・スタミナだけ表示）");
+  }
+  if (!debugMode) {
+    if (typeof msgEl !== "undefined" && msgEl) msgEl.classList.remove("show");
+    if (!document.getElementById("statsOverlay").hidden) closeStats();   // 集計を開いたままOFFにしたら閉じて再開する
+  } else if (typeof G !== "undefined" && G && G.paused && G.running && !G.over) {
+    centerMsg("一時停止中", 9999);   // 一時停止中にONへ戻したら表示も戻す
+  }
+}
+document.getElementById("debugBtn").addEventListener("click", function () {
+  setDebugMode(!debugMode);
+});
+document.getElementById("debugModeBtnPanel").addEventListener("click", function () {
+  setDebugMode(!debugMode);
+});
+setDebugMode(debugMode);   // 初期表示を右上・開始画面の両ボタンで揃える
 /* 自動再生制限：最初のタップ／キー入力でBGMを開始する */
 window.addEventListener("pointerdown", function () { startBgm(); });
 window.addEventListener("keydown", function () { startBgm(); });
@@ -2271,6 +2409,7 @@ document.addEventListener("visibilitychange", function () {
 /* ---------------- messages / effects ---------------- */
 var msgEl = document.getElementById("centerMsg");
 function centerMsg(text, dur) {
+  if (!debugMode) { msgEl.classList.remove("show"); G.msgT = 0; return; }   // デバッグOFFでは戦闘開始などの中央表示を出さない
   msgEl.textContent = text;
   msgEl.classList.add("show");
   G.msgT = dur || 1.1;
@@ -2438,6 +2577,12 @@ function playerBusy() {
   return ["attack", "charge", "dodge", "blockstun", "hit", "recover", "guardbreak", "heal", "falling", "dead"].indexOf(p.state) >= 0;
 }
 function clearGuardHold() {
+  /* ガード入力のまま攻撃・回避などへ移った場合も、ガードを一回
+     使ったものとして再使用クールタイム0.1秒を開始する */
+  if (G.player.guardPressValid) {
+    G.player.guardCdUntil = Math.max(G.player.guardCdUntil, G.time + GUARD_COOLDOWN);
+    G.player.guardPressValid = false;
+  }
   G.held[0] = false; G.suppressed[0] = false;
   btnEls[0].classList.remove("pressed");
   G.player.guardEngaged = false; G.player.guardCooldownPending = false;
@@ -2448,6 +2593,8 @@ function canAct(kind) {
   /* 回避クールタイム0.25秒（全武器共通）：回避モーション全体が終わった後
      0.25秒は次の回避が出せない。その間も別の行動は普通にできる */
   if (kind === "dodge" && G.time < p.dodgeCdUntil) return false;
+  /* ガード再使用クールタイム0.1秒中は、攻撃・回避からのキャンセルでも構えられない */
+  if (kind === "guard" && G.time < p.guardCdUntil) return false;
   if (p.state === "idle") return true;
   /* 鏡守の反撃に対してだけ：トリガー後0.10秒以降、攻撃モーション中・
      後クールタイム中でもガード／ロールへキャンセルできる（他敵・通常仕様は不変） */
@@ -2735,6 +2882,11 @@ function pressButton(i) {
   }
   if (G.player.state === "heal") return;      // 回復中は左・中・右が左移動・前進・右移動（長押しで処理）
   if (i === 0) {                              // 防御は長押しで処理
+    /* ガード再使用クールタイム0.1秒中の押下は無効。そのまま押し続けても
+       クールタイム明けに勝手に構えず、離して押し直す必要がある。
+       着弾直後のジャストガード救済もクールタイム中は使えない */
+    if (G.time < G.player.guardCdUntil) { G.suppressed[0] = true; return; }
+    G.player.guardPressValid = true;
     G.player.atkPressActive = false;          // 防御を押したら攻撃の長押し計測は中断
     G.player.guardPressAt = G.time;           // ガード開始時刻（押しっぱなし判定用）
     /* 鏡守の反撃へのキャンセル：攻撃中・後クールタイム中でもガードへ移れる */
@@ -2743,6 +2895,7 @@ function pressButton(i) {
     }
     // 着弾直後0.05秒以内のガード開始は入力遅延救済でジャストガード
     if (G.pendingHit && G.player.state === "idle") {
+      payGuardStartCost();   // 構え始めのスタミナ5（救済ジャストガードでもかかる）
       var atk = G.pendingHit.atk, pendingRec = G.pendingHit.rec, pendingOpts = G.pendingHit.hitOpts;
       G.pendingHit = null;
       applyEnemyHit(atk, true, false, pendingRec, pendingOpts);
@@ -2769,8 +2922,18 @@ function pressButton(i) {
 function guardingNow() {
   var p = G.player;
   if (G.mode !== "combat") return false;
+  if (G.time < p.guardCdUntil) return false;   // 再使用クールタイム中は構えにならない
   if (["attack", "charge", "dodge", "hit", "recover", "guardbreak", "heal", "falling", "dead"].indexOf(p.state) >= 0) return false;
   return G.held[0] && !G.suppressed[0];
+}
+/* ガードを構え始めた時だけスタミナ5を消費する。押し続けている間は
+   追加でかからず、ガード硬直・被弾で構えが一時的に解けても
+   ボタンを離すまでは再徴収しない。離して構え直すとまた5かかる */
+function payGuardStartCost() {
+  var p = G.player;
+  if (p.guardCostPaid) return;
+  p.guardCostPaid = true;
+  p.stam = Math.max(0, p.stam - GUARD_START_STAM);
 }
 function startRecover(kind) {
   var p = G.player, w = weapon();
@@ -2801,6 +2964,16 @@ function chainNext() {
 }
 function releaseButton(i) {
   var p = G.player;
+  if (i === 0) {
+    p.guardCostPaid = false;   // 防御ボタンを離したら次に構える時にまた開始コストがかかる
+    /* 有効なガード入力を離した時点で、再使用クールタイム0.1秒を開始する。
+       ガード硬直・被弾中に離した場合も同じ（硬直の方が長ければそちらが優先）。
+       遠距離の左移動や回復中の左移動を離した時は開始しない */
+    if (p.guardPressValid) {
+      p.guardCdUntil = Math.max(p.guardCdUntil, G.time + GUARD_COOLDOWN);
+      p.guardPressValid = false;
+    }
+  }
   if (i === 1) { G.carryFwd &= ~1; carryPtr1 = null; }   // 引き継いだ前進は指を離したら終わる
   if (i === 3) { G.carryFwd &= ~2; carryPtr2 = null; }
   if (i === 2 && p.state === "charge") {
@@ -3723,6 +3896,26 @@ function enemyStrafeSpeed() {
     : e.type === "bell" ? 0.70
     : e.type === "slime" ? 0.44 : 0.55;   // スライムはオークの約0.8倍
 }
+/* 敵の間合い（後隙ゼロ抽選の判定用）。通常は基礎値の間合い
+   （スライム・オーク3.10m／双剣士・幽霊3.05m／ブルワーク3.55m／
+   鏡守・鐘の処刑人3.30m／グラヴィター3.40m）。
+   星読の魔導師だけ得意間合い6〜9mの真ん中7.5mで判定する */
+function enemyMaai() {
+  var e = G.enemy;
+  return e.type === "astro" ? 7.5 : e.rangeBase;
+}
+/* 突進攻撃系：発生中に敵自身が主人公のいた場所へ突っ込んでくる技
+   （突進・突進突き・赤熱突進・跳躍系・様子見／回復への踏み込み攻撃。
+   空間貫通突きと踏み込み突きは、突進として出た時（dashLocked）だけ）。
+   後隙ゼロ抽選の対象外にする（大技と同じく、空振りさせた報酬の
+   後隙をそのまま残す）。発生中の移動処理の技リストと揃えること */
+function isRushAtk(e) {
+  return e.atk === "charge" || e.atk === "bCharge" || e.atk === "sRush" ||
+    e.atk === "mLeap" || e.atk === "gvLeap" || e.atk === "bkLeap" ||
+    e.atk === "oPunish" || e.atk === "gPunish" || e.atk === "ghPunish" ||
+    e.atk === "bPunish" || e.atk === "mPunish" || e.atk === "sPunish" ||
+    ((e.atk === "gvPierce" || e.atk === "bkThrust") && e.dashLocked);
+}
 /* 様子見で保とうとする間合い */
 function watchRange() {
   var e = G.enemy;
@@ -3767,7 +3960,7 @@ function startWatch(kind) {
     : kind === "approach" ? 4.0 : 1.0 + Math.random() * 0.9, "watch", e.type, "");   // ランダム変動（現在は無効＝等倍）
   e.watchKind = kind; e.watchReactT = 0;
   e.watchDir = e.strafeDir || 1;
-  e.watchCd = 3.8 + Math.random() * 1.7;   // 様子見を連発しない（開始から数える）
+  e.watchCd = 3.8 + Math.random() * 1.7;   // 様子見を連発しない（開始から数える。接近・後隙明けともこのクールダウン中は入らない）
 }
 function clearWatch() {
   var e = G.enemy;
@@ -3818,6 +4011,7 @@ function fireWatchPunish() {
 }
 function enemyChooseAttack(forceAtk) {
   var e = G.enemy;
+  e.recZeroEligible = false; e.recZeroRolled = false; e.atkDamagedPlayer = false;   // 後隙ゼロ抽選と被ダメージ記録は攻撃ごとにリセット（対象になるのは発生後の後隙だけ）
   if (e.type === "gale" && !forceAtk) { galeChoose(); return; }
   if (e.type === "ghost" && !forceAtk) { ghostChoose(); return; }
   if (e.type === "bulwark" && !forceAtk) { bulwarkChoose(); return; }
@@ -3868,6 +4062,10 @@ function enemyChooseAttack(forceAtk) {
   var aimD = dist() || 1;
   e.atkDirX = (G.player.x - e.x) / aimD; e.atkDirY = (G.player.y - e.y) / aimD;
   var isWatchPunish = e.watchPunish;
+  /* 咎め／回復狩りの技かどうかを後隙明けまで覚えておく
+     （グラヴィター・鐘の処刑人・魔導師は通常技名のまま咎めるため技名では判別できない）。
+     咎めの直後にまた様子見へ入って咎めが連鎖しないようにする */
+  e.atkWasPunish = isWatchPunish || e.healPunish || isPunishAtk(e.atk);
   clearWatch();
   /* 小技・通常攻撃の連続を数える。単発では後隙を変えず、連続した後のみ最低後隙を保証する。
      前の攻撃の後隙が終わってから間が空いた場合は連続とみなさない */
@@ -4240,7 +4438,7 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
     for (mk in hitOpts) merged[mk] = hitOpts[mk];
     def = merged;
   }
-  var dmgMul = damageMul();   // ボス個体モードでは敵の攻撃ダメージだけが2倍
+  var dmgMul = damageMul();   // 難易度・ボス個体モードの攻撃倍率（攻撃ダメージとガード削りにかかる）
   var hitDmg = def.dmg * dmgMul;
   var rec = recOverride || e.statRec;   // 魔弾1発ごとの集計先
   if (G.over || e.state === "down" || e.state === "dead") return;
@@ -4282,7 +4480,7 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
        被弾して溜めがキャンセルされる */
     if (rec && rec.stage !== "done") rec.c.hitAttack++;
     statOutcome("hit", hitDmg, rec);
-    p.hp -= hitDmg; p.flash = 0.3;
+    p.hp -= hitDmg; p.flash = 0.3; if (hitDmg > 0) e.atkDamagedPlayer = true;   // 後隙ゼロ対象外（ダメージを受けた）
     G.shake = Math.max(G.shake, 6);
     fxSpark(p.x, p.y, 1.55, 12, "255,200,150", 2.8, 0.4);
     burst(10, "#ffb35c", 240);
@@ -4301,9 +4499,9 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
     // ジャストガード：ダメージ90%カット、のけぞりなし、スタミナ消費は通常の約20%
     // 短剣はガードで受けるダメージが2倍（小技は0のまま）
     var jDmg = (atkWeight(atk) === "light" ? 0
-      : Math.round(Math.max(1, Math.round(def.dmg * 0.1)) * weapon().guardChipMul * 10) / 10) * dmgMul;   // 大槌は0.7倍・短剣は2倍。ボス個体モードではさらに2倍
+      : Math.round(Math.max(1, Math.round(def.dmg * 0.1)) * weapon().guardChipMul * 10) / 10) * dmgMul;   // 大槌は0.7倍・短剣は2倍。難易度・ボス個体モードの倍率もかかる
     statGuardTiming(rec); statOutcome("justGuard", jDmg, rec);
-    p.hp -= jDmg; p.flash = 0.08;
+    p.hp -= jDmg; p.flash = 0.08; if (jDmg > 0) e.atkDamagedPlayer = true;   // ジャストガードでもHPが減れば後隙ゼロ対象外
     p.stam = Math.max(0, p.stam - def.stam * 0.2);
     p.stamDelay = Math.max(p.stamDelay, 0.35);
     p.justGuardAt = G.time; p.lightBlockAt = G.time; p.lastBlockWeight = "light";
@@ -4377,9 +4575,9 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
     } else addPosture(pctOf(BASE_STATS.common.jgPosture, 60));   // ジャストガードの体幹増加（基礎値の60%）
   } else if (guardingNow() && !def.unblockable) {
     /* 短剣はガードで受けるダメージが2倍（小技ガードのダメージなしはそのまま） */
-    var chipDmg = (atkWeight(atk) === "light" ? 0 : Math.round(def.chip * weapon().guardChipMul * 10) / 10) * dmgMul;   // 大槌は0.7倍・短剣は2倍。ボス個体モードではさらに2倍
+    var chipDmg = (atkWeight(atk) === "light" ? 0 : Math.round(def.chip * weapon().guardChipMul * 10) / 10) * dmgMul;   // 大槌は0.7倍・短剣は2倍。難易度・ボス個体モードの倍率もかかる
     statGuardTiming(rec); statOutcome("guard", chipDmg, rec);
-    p.hp -= chipDmg; p.flash = 0.18;
+    p.hp -= chipDmg; p.flash = 0.18; if (chipDmg > 0) e.atkDamagedPlayer = true;   // ガードでHPが減れば後隙ゼロ対象外（小技ガードの無傷は対象のまま）
     p.stam -= def.stam; p.stamDelay = 0.7;
     /* 幽霊を通常ガードしたら、幽霊はすぐ消えて隙を残さない。
        隙はジャストガードか回避した後だけに生まれる（ミニお化けは後隙0.5秒のまま） */
@@ -4410,6 +4608,7 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
         e.chainPlan = []; e.chainAbort = true;
       }
       var breakKb = def.pushDist ? Math.max(5.2, def.pushDist * 2.12)
+        : e.type === "bell" ? Math.max(6.0, def.kbG)   // 鐘の処刑人はガードブレイクでも大きく弾き飛ばす
         : e.type === "bulwark" ? Math.max(5.2, def.kbG) : 5.2;
       p.vx = kbX * breakKb; p.vy = kbY * breakKb; p.kbFromEnemy = true;
       fxSpark(p.x, p.y, 1.6, 24, "255,240,200", 3.8, 0.55);
@@ -4445,7 +4644,7 @@ function applyEnemyHit(atk, justGuard, allowDodge, recOverride, hitOpts) {
     p.retreatStepLeft = 0;      // 被弾で下がり攻撃のステップも中断
     p.atkPressActive = false;   // 長押し計測中・連撃中でも被弾で中断
     G.buffer = null;
-    p.hp -= hitDmg; p.flash = 0.3;
+    p.hp -= hitDmg; p.flash = 0.3; if (hitDmg > 0) e.atkDamagedPlayer = true;   // 後隙ゼロ対象外（ダメージを受けた）
     /* 被弾時のノックバック・硬直は技区分で決める。被弾中（hit）はガード硬直と
        同様に何もできない。中技は通常ガード時の約2倍、大技は通常ガード時と
        同じくらい、小技はノックバック最低限（崖際なら落ちる程度）・硬直0.1秒。
@@ -4565,9 +4764,10 @@ function resolvePlayerHit() {
   if (e.state === "backstep") interruptKind = "full";
   else if (e.state === "chargeShot") interruptKind = e.t < 1.2 ? "full" : "late";   // 溜め1.65秒のうち後半0.45秒だけダメージ半分（従来の後半の長さはそのまま）
   if (interruptKind === "late") dmg = Math.round(dmg * 0.5);
-  /* ボス個体モードでもこちらのダメージは通常どおり（2倍は敵の攻撃、HP+50は敵だけ） */
+  /* 難易度・ボス個体モードでもこちらのダメージは通常どおり（倍率がかかるのは敵だけ） */
   if (counter) p.counterUntil = -1;
   e.hp -= dmg; e.flash = 0.16; p.attackLanded = true;
+  e.recZeroEligible = false;   // 攻撃が当たった後の硬直・隙は後隙ゼロ抽選の対象にしない
   /* 星読の魔導師は連撃に弱いので、3.0秒以内に3回攻撃を食らったら
      すぐ星間転移で逃げる（ダウン中・討伐時は除く。実行は体幹処理の後） */
   var astroEscape = false;
@@ -4928,17 +5128,17 @@ function update(dt) {
   var astroThreat = astroEta >= 0 &&
     (G.farCombat || (astroEta <= 0.9 &&
       (G.time >= G.astroSwitchCdUntil || astroEta <= 0.45)));   // 再発動クールダウン0.5秒（着弾直前は例外）
-  /* ミニお化けの予備・飛行中も戦闘＋前進ボタンにして、ガード・回避で受けられるようにする */
-  var ghostThreat = e.type === "ghost" && !G.over &&
-    ((e.atk === "ghMini" && (e.state === "windup" || e.state === "strike")) ||
-     e.projectiles.some(function (pr) { return pr.kind === "mini"; }));
+  /* 幽霊のミニお化けは小技なので、予備・飛行中でも遠距離では
+     戦闘＋前進ボタンに切り替えない（詠唱時の画面を残さない）。
+     移動ボタンのまま左右移動で軸から外れて避ける。武器の射程内なら
+     通常どおり戦闘ボタンでガード・回避もできる */
   /* ボタン切替は武器の射程で判定する（射程以内に入ったら戦闘ボタン。
      射程+0.35mを超えて離れたら移動ボタンへ戻る）。
      遠距離詠唱中は範囲外でも戦闘＋前進のまま */
   var nearCombat = (G.mode === "combat" && !G.farCombat) ? d <= combatExitDist() : d <= combatEnterDist();
   /* 突進窓は戦闘レイアウトを維持しない。大技が終われば移動ボタンへ
      戻り、真ん中の前進の代わりに突進攻撃が表示される */
-  var threat = astroThreat || ghostThreat;
+  var threat = astroThreat;
   var newMode = (nearCombat || threat) ? "combat" : "far";
   var newFarCombat = !nearCombat && threat;
   if (newMode !== G.mode || newFarCombat !== G.farCombat) {
@@ -4977,7 +5177,7 @@ function update(dt) {
     }
     G.mode = newMode;
     G.farCombat = newFarCombat;
-    G.threatKind = newFarCombat ? (ghostThreat && !astroThreat ? "ghost" : "astro") : "";
+    G.threatKind = newFarCombat ? "astro" : "";
     setButtons(newMode);
     if (newMode === "combat" && !newFarCombat && wasMode === "far" && d <= combatEnterDist() + 0.7) {
       centerMsg("戦闘開始", 0.7); beep(440, 0.12, "triangle", 0.04);
@@ -5037,7 +5237,9 @@ function update(dt) {
     !G.held[0] && !G.held[1] && !G.held[2] && !G.held[3] && !G.carryFwd && !G.retreatHeld && !guardingNow();
   p.idleT = stillIdle ? p.idleT + dt : 0;
   p.idleBoost = stillIdle && p.idleT >= 0.45;
+  if (!G.held[0]) p.guardCostPaid = false;
   if (guardingNow() && p.state !== "dead" && p.state !== "falling") {
+    payGuardStartCost();   // 構え始めだけスタミナ5。継続中は従来どおり毎秒消費のみ
     p.stam = Math.max(0, p.stam - GUARD_HOLD_DRAIN * dt);
     p.stamDelay = Math.max(p.stamDelay, 0.35);
   } else if (p.stamDelay <= 0 && G.time >= p.stamNoRegenUntil && p.state !== "dead" && p.state !== "falling") {
@@ -5438,6 +5640,7 @@ function update(dt) {
         e.projectile = { x: e.x, y: e.y, vx: (p.x - e.x) / pd * 11, vy: (p.y - e.y) / pd * 11, t: 0 };
         fxSpark(e.x, e.y, 1.7, 12, "255,150,125", 2.6, 0.4);
         e.state = "recovery"; e.t = 0; e.dur = ATKS.gShot.rec; e.chainAbort = true; e.chainPlan = [];
+        e.recZeroEligible = false; e.recZeroRolled = false; e.atkDamagedPlayer = false;   // 風の刃は大技なので後隙ゼロ抽選の対象外
         beep(1400, 0.22, "sawtooth", 0.03, 500);
       }
     } else if (e.state === "windup") {
@@ -5663,25 +5866,46 @@ function update(dt) {
         if (e.type === "ghost" && e.ghostGuarded) e.solidT = Math.min(e.solidT, secOf(0.28, e.motionSpeed));
         /* ミニお化け発射は後隙の間中ずっと実体化する（後隙中に攻撃が当たる） */
         if (e.type === "ghost" && e.atk === "ghMini") e.solidT = Math.max(e.solidT, e.dur);
+        /* 後隙ゼロ抽選の対象は攻撃そのものの後隙だけ（星間転移と、
+           幽霊を通常ガードしてすぐ消える場合は対象外）。
+           大技（tier large）とボス大技の各段、突進攻撃系も対象外 */
+        e.recZeroEligible = e.atk !== "aTeleport" && !(e.type === "ghost" && e.ghostGuarded) &&
+          ATKS[e.atk].tier !== "large" && !isBossAtk(e.atk) && !isRushAtk(e);
+        e.recZeroRolled = false;
       }
     } else if (e.state === "recovery") {
+      /* 双剣士の連撃／ブルワークの二連ステップ切り／鏡守の残像斬り・切り上げ派生：
+         近くにいれば次へつながる。離れたら／止められたら／ガードブレイク中なら終わる。
+         水平斬り→切り上げ派生は当たった・ガードされた等の場合のみ */
+      var willChain = (e.type === "gale" || e.type === "bulwark" || e.type === "mirror" || e.type === "slime" || e.type === "ghost" || e.type === "brute" || e.type === "gravitar" || e.type === "bell") && e.chainPlan.length && !e.chainAbort &&
+        p.state !== "guardbreak" && !(e.type === "slime" && G.time < e.slimeNoAtkUntil) &&
+        !(e.atk === "mHori" && !e.atkConnected) &&
+        e.chainIdx < e.chainPlan.length - 1 && e.chainPlan[e.chainIdx] === e.atk &&
+        (e.atk === "ghMini" ? dist() >= 3.4 : isBossSeqPlan(e.chainPlan) ? true : dist() <= 4.3);   // ミニお化けは詰められたら途中でやめる。ボス大技は最後まで出し切る
+      /* 三連刈り：主人公が近くにいれば、避けられても中断せず最後まで出し切る */
+      var willCombo = (e.atk === "combo1" || e.atk === "combo2") && dist() <= 4.5;
+      /* 後隙ゼロ抽選：後隙中に主人公が敵の間合いの外にいて、その攻撃で
+         ダメージを受けていなければ、その後隙につき1回だけ50%抽選し、
+         当たれば残りの後隙をゼロにしてすぐ次の
+         行動へ移る。連撃・ボス大技の段間では抽選しない（段が終わる
+         後隙で改めて対象になる）。外れたらその後隙では再抽選しない */
+      if (e.recZeroEligible && !e.recZeroRolled && !willChain && !willCombo &&
+          !e.atkDamagedPlayer && !G.pendingHit &&
+          !G.over && dist() > enemyMaai()) {
+        e.recZeroRolled = true;
+        if (Math.random() < REC_ZERO_CHANCE) {
+          e.dur = e.t; e.minRecDone = true;   // 最低後隙の保証で延長し直さない
+          if (e.type === "ghost") e.solidT = 0;   // 実体化の窓も後隙と一緒に終わる
+        }
+      }
       if (e.t >= e.dur) {
-        /* 双剣士の連撃／ブルワークの二連ステップ切り／鏡守の残像斬り・切り上げ派生：
-           近くにいれば次へつながる。離れたら／止められたら／ガードブレイク中なら終わる。
-           水平斬り→切り上げ派生は当たった・ガードされた等の場合のみ */
-        var willChain = (e.type === "gale" || e.type === "bulwark" || e.type === "mirror" || e.type === "slime" || e.type === "ghost" || e.type === "brute" || e.type === "gravitar" || e.type === "bell") && e.chainPlan.length && !e.chainAbort &&
-          p.state !== "guardbreak" && !(e.type === "slime" && G.time < e.slimeNoAtkUntil) &&
-          !(e.atk === "mHori" && !e.atkConnected) &&
-          e.chainIdx < e.chainPlan.length - 1 && e.chainPlan[e.chainIdx] === e.atk &&
-          (e.atk === "ghMini" ? dist() >= 3.4 : isBossSeqPlan(e.chainPlan) ? true : dist() <= 4.3);   // ミニお化けは詰められたら途中でやめる。ボス大技は最後まで出し切る
-        /* 三連刈り：主人公が近くにいれば、避けられても中断せず最後まで出し切る */
-        var willCombo = (e.atk === "combo1" || e.atk === "combo2") && dist() <= 4.5;
         if (!willChain && !willCombo && e.lightStreak >= 2 && atkWeight(e.atk) !== "heavy" &&
             !(e.type === "ghost" && e.ghostGuarded) && !e.minRecDone && e.dur < MIN_REC_AFTER_STREAK) {
           /* 小技・通常攻撃が連続した後は一定以上の後隙を保証する（単発の後は従来どおり。
              連撃の途中では間合いを変えず、連続が終わった時点で保証する。
              幽霊を通常ガードした場合は従来どおり隙を残さない） */
           e.dur = MIN_REC_AFTER_STREAK; e.minRecDone = true;
+          e.recZeroEligible = false;   // 保証された最低後隙は後隙ゼロ抽選で消さない
         } else if (willChain) {
           e.chainIdx++;
           enemyChooseAttack(e.chainPlan[e.chainIdx]);
@@ -5708,16 +5932,18 @@ function update(dt) {
             e.state = "approach"; e.t = 0; e.waitT = 0.1;
             fxMote(e.x, e.y, 2.4, 10, "160,180,230");
             beep(880, 0.25, "sine", 0.028, 440);
-          } else if (e.watchCd <= 0 && !G.over && p.state !== "guardbreak" && p.state !== "dead" && p.state !== "falling" &&
+          } else if (!G.over && p.state !== "guardbreak" && p.state !== "dead" && p.state !== "falling" &&
               !(e.type === "slime" && G.time < e.slimeNoAtkUntil) &&
-              dist() <= (e.type === "astro" ? 9.5 : 6.8) &&
-              ["oPunish", "gPunish", "ghPunish", "bPunish", "mPunish", "sPunish"].indexOf(e.atk) < 0 &&
-              !(e.type === "astro" && e.castVariant) &&   // 咎め・回復狩りの直後は様子見を重ねない
+              dist() <= (e.type === "astro" ? 9.5 : WATCH_PUNISH_DIST) &&
+              e.watchCd <= 0 &&
               Math.random() < (e.type === "slime" ? WATCH_AFTER_CHANCE_SLIME
-                : e.type === "astro" ? 0.16 : WATCH_AFTER_CHANCE)) {   // 魔導師はバーストの隙があるので様子見は控えめ
-            /* 攻撃を終えた後（後隙が終わった時点）に一定確率で様子見へ。
-               後隙中に出した攻撃は従来どおり当たるが、様子見に入ってから
-               手を出すと迎撃される。連続技の途中には挟まない */
+                : e.type === "astro" ? WATCH_AFTER_CHANCE_ASTRO : WATCH_AFTER_CHANCE) &&
+              !e.atkWasPunish &&
+              !(e.type === "astro" && e.castVariant)) {   // 咎め・回復狩りの直後は様子見を重ねない
+            /* 攻撃の後隙が終わった時に確率で様子見へ（通常38%・スライム22%・
+               魔導師16%、クールダウン3.8〜5.5秒）。後隙中に出した攻撃は
+               従来どおり当たる。連続技の途中には挟まない
+               （魔導師のバースト後の隙は上の分岐で優先される） */
             e.chainPlan = []; e.chainAbort = false;
             startWatch("after");
           } else if ((e.type === "gale" || e.type === "bulwark" || e.type === "mirror" || e.type === "slime" || e.type === "ghost" || e.type === "brute" || e.type === "gravitar" || e.type === "bell") && e.chainPlan.length) {
@@ -9981,6 +10207,7 @@ function drawHealMagic() {
 }
 
 function drawMinimap() {
+  if (!debugMode) return;   // デバッグOFFでは配置図（ミニマップ）も出さない
   var r = Math.min(W, H) * 0.105;
   var cx = W - r - 14, cy = r + 58;
   if (W < 560) { cy = r + 64; }
@@ -10099,7 +10326,11 @@ function updateHud(pr) {
   edgeWarn.classList.toggle("show", pr > ARENA_R - 1.8 && p.state !== "falling" && G.running && !G.over);
   // スタミナ不足・クールタイム中のボタン表示
   var cannot = G.mode === "combat" && G.running && !G.over;
-  var cooling = (p.state === "recover" || p.state === "guardbreak") && G.running && !G.over;
+  /* 動けない間（攻撃の後隙・被弾ノックバック硬直・ガード硬直・
+     ガードブレイク）は全ボタン（下がる・回復含む）を薄暗くして
+     使えないことを示す。動けるようになれば毎フレーム判定で元に戻る */
+  var cooling = (p.state === "recover" || p.state === "hit" ||
+    p.state === "blockstun" || p.state === "guardbreak") && G.running && !G.over;
   var healing = p.state === "heal";   // 回復中は移動ボタンとして使えるので暗くしない
   btnEls[0].classList.toggle("cannot", cooling);
   /* 突進窓の表示中は真ん中=突進攻撃（ダッシュ攻撃のスタミナで判定）、
@@ -10300,7 +10531,7 @@ function startGame() {
   var type = selectedEnemy === "random" ? ["brute", "gale", "ghost", "bulwark", "mirror", "astro", "bell", "gravitar"][Math.floor(Math.random() * 8)] : selectedEnemy;
   DBG.battles[type].fights++;
   G = newGame(type);
-  document.getElementById("enemyName").textContent = G.enemy.name + (G.bossMode ? "（ボス個体）" : "");
+  document.getElementById("enemyName").textContent = G.enemy.name + settingSuffix("ボス");   // HUDは右上ボタンと重ならないよう短く
   G.held = keepHeld;
   G.running = true;
   setButtons("far");
@@ -10308,7 +10539,7 @@ function startGame() {
   document.getElementById("pauseBtn").textContent = "一時停止";
   endRetreatPointer();
   msgEl.classList.remove("show");
-  centerMsg(G.enemy.name + (G.bossMode ? "（ボス個体）" : "") + "に近づけ！", 1.1);
+  centerMsg(G.enemy.name + settingSuffix() + "に近づけ！", 1.1);
   beep(523, 0.14, "triangle", 0.05, 784);
 }
 document.getElementById("startBtn").addEventListener("click", startGame);
@@ -10343,6 +10574,25 @@ function setSelectedWeapon(v) {
   }
 })();
 setSelectedWeapon("sword");
+/* 難易度：開始画面でイージー／ノーマル／ハードを選び、戦闘開始で確定する（戦闘中は切り替わらない） */
+function setSelectedDifficulty(v) {
+  if (!DIFFICULTIES[v]) return;
+  selectedDifficulty = v;
+  var btns = document.querySelectorAll("#diffSelect button");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("selected", btns[i].getAttribute("data-diff") === v);
+    btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-diff") === v ? "true" : "false");
+  }
+}
+(function bindDiffSelect() {
+  var btns = document.querySelectorAll("#diffSelect button");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener("click", function (ev) {
+      setSelectedDifficulty(ev.currentTarget.getAttribute("data-diff"));
+    });
+  }
+})();
+setSelectedDifficulty("easy");
 /* ボス個体モード：開始画面でON/OFFを選び、戦闘開始で確定する（戦闘中は切り替わらない） */
 function setBossMode(v) {
   bossModeSelected = !!v;
@@ -10350,7 +10600,7 @@ function setBossMode(v) {
   btn.classList.toggle("selected", bossModeSelected);
   btn.setAttribute("aria-pressed", bossModeSelected ? "true" : "false");
   document.getElementById("bossModeLabel").textContent =
-    "ボス個体モード：" + (bossModeSelected ? "ON（敵ダメージ2倍・HP+50）" : "OFF");
+    "ボス個体モード：" + (bossModeSelected ? "ON（敵HP1.5倍・攻撃1.5倍）" : "OFF");
 }
 document.getElementById("bossModeBtn").addEventListener("click", function () {
   setBossMode(!bossModeSelected);
